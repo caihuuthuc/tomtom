@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="stylesheet" href="styles.css" />
+    <script type="module" src="/main.js" defer></script>
+
+    <title>Smart Calendar</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+  </head>
+
+  <body>
+    <div class="dashboard">
+
+    <div class="slideshow" id="slideshow">
+        <div class="slides" id="slides"></div>
+    </div>
+
+    <!-- RIGHT SIDEBAR -->
+    <aside class="sidebar">
+
+        <!-- <div class="sidebar-header">
+            <h2>Calendar Overview</h2>
+            <span>● ONLINE</span>
+        </div> -->
+
+        <!-- CLOCK -->
+        <section class="clock">
+            <div class="clock-time" id="currentTime">
+                00<span>:</span>00<span>
+            </div>
+        </section>
+
+        <!-- SOLAR CALENDAR -->
+        <section class="calendar-block">
+            <div class="solar-date">
+                <div class="date-number" id="solarDay">--</div>
+
+                <div class="date-detail">
+                    <h3 id="solarMonth">Tháng --</h3>
+                    <p id="solarWeekday">---</p>
+                    <p id="solarYear">Năm ----</p>
+                </div>
+            </div>
+
+            <!-- LUNAR CALENDAR -->
+            <div class="lunar-date">
+                <div>
+                    <strong id="lunarDay">-- / --</strong>
+                    <span id="yearCanChi">---</span>
+                </div>
+            </div>
+
+        </section>
+
+        <section class="sidebar-events">
+            <div class="events-heading">
+                <!-- <span>Sự kiện tiếp theo: </span> -->
+            </div>
+
+            <div id="sidebarEventList" class="sidebar-event-list">
+                <!-- Events được render bằng JavaScript -->
+            </div>
+        </section>
+
+        <div class="sidebar-footer">
+            <span>Lịch thông minh v1.0</span>
+            <span>Viết bởi Cái Hữu Thức</span>
+        </div>
+
+    </aside>
+</div>
+  </body>
+</html>
