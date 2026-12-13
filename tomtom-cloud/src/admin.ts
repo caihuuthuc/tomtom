@@ -80,15 +80,22 @@ ul.events li.past{opacity:.5}
 .conv{margin:8px 2px 0;color:var(--accent);font-size:14px;font-weight:600;min-height:20px}
 select,input[type=number]{padding:10px;border:1px solid var(--border);border-radius:12px;font:inherit;background:var(--surface);color:var(--text)}
 input[type=number]{width:96px}
+.tabs{display:flex;gap:8px;margin:0 0 16px}
+.tabs a{padding:9px 18px;border-radius:999px;text-decoration:none;font-weight:600;color:var(--accent);background:var(--soft)}
+.tabs a.cur{background:var(--accent);color:#fff}
 .err{background:#FBEAE8;color:var(--danger);border-radius:12px;padding:10px 14px;margin-bottom:16px}
 @media(max-width:560px){form.row{grid-template-columns:1fr}}
 `;
 
-function page(title: string, user: AdminUser, body: string, script = ""): Response {
+type Tab = "events" | "photos";
+
+function page(title: string, user: AdminUser, body: string, script = "", tab: Tab = "events"): Response {
+  const link = (t: Tab, href: string, label: string) => `<a href="${href}"${t === tab ? ' class="cur" aria-current="page"' : ""}>${label}</a>`;
   return html(`<!doctype html><html lang="vi"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${esc(title)}</title><style>${STYLE}</style></head><body><main>
 <header><h1>Lịch thông minh</h1><span class="who">${esc(user.email)}</span></header>
+<nav class="tabs">${link("events", "/", "Sự kiện")}${link("photos", "/photos", "Ảnh trình chiếu")}</nav>
 ${body}</main>${script ? `<script>${script}</script>` : ""}</body></html>`);
 }
 
@@ -188,8 +195,9 @@ function describeDate(e: EventRow, next: string | null): string {
   return e.is_recurring ? `Hằng năm${shown}` : formatDate(e.date);
 }
 
-async function homePage(env: Env, user: AdminUser, error = ""): Promise<Response> {
-  const [events, photos] = await Promise.all([allEvents(env.DB), allPhotos(env.DB)]);
+/** Trang Sự kiện: form thêm và danh sách sự kiện sắp tới / đã qua. */
+async function eventsPage(env: Env, user: AdminUser, error = ""): Promise<Response> {
+  const events = await allEvents(env.DB);
   const today = todayVN();
   const withNext = events.map((e) => ({ e, next: nextOccurrence(e, today) }));
   const upcoming = withNext.filter((x) => x.next).sort((a, b) => a.next!.localeCompare(b.next!) || a.e.id - b.e.id);
@@ -203,6 +211,18 @@ async function homePage(env: Env, user: AdminUser, error = ""): Promise<Response
       <a class="btn ghost small" href="/events/${e.id}">Sửa</a></li>`;
   };
 
+  const body = `${error ? `<div class="err">${esc(error)}</div>` : ""}
+<section><h2>Thêm sự kiện</h2>${eventForm("/events")}</section>
+<section><h2>Sự kiện sắp tới (${upcoming.length})</h2>
+  ${upcoming.length ? `<ul class="events">${upcoming.map(evItem).join("")}</ul>` : `<div class="empty">Chưa có sự kiện sắp tới.</div>`}
+  ${past.length ? `<details style="margin-top:12px"><summary class="who">Đã qua (${past.length})</summary><ul class="events">${past.map(evItem).join("")}</ul></details>` : ""}
+</section>`;
+  return page("Sự kiện · Lịch thông minh", user, body, FORM_SCRIPT, "events");
+}
+
+/** Trang Ảnh trình chiếu: tải ảnh lên, bật/tắt, xoá. */
+async function photosPage(env: Env, user: AdminUser): Promise<Response> {
+  const photos = await allPhotos(env.DB);
   const phItem = (p: PhotoRow) => {
     const ready = p.has_original === 1;
     const thumb = ready ? `<img loading="lazy" src="/photos/${p.id}/thumb" alt="">` : `<img alt="">`;
@@ -215,19 +235,13 @@ async function homePage(env: Env, user: AdminUser, error = ""): Promise<Response
       </div></div>`;
   };
 
-  const body = `${error ? `<div class="err">${esc(error)}</div>` : ""}
-<section><h2>Thêm sự kiện</h2>${eventForm("/events")}</section>
-<section><h2>Sự kiện sắp tới (${upcoming.length})</h2>
-  ${upcoming.length ? `<ul class="events">${upcoming.map(evItem).join("")}</ul>` : `<div class="empty">Chưa có sự kiện sắp tới.</div>`}
-  ${past.length ? `<details style="margin-top:12px"><summary class="who">Đã qua (${past.length})</summary><ul class="events">${past.map(evItem).join("")}</ul></details>` : ""}
-</section>
-<section><h2>Ảnh trình chiếu (${photos.filter((p) => p.is_active).length} đang bật)</h2>
+  const body = `<section><h2>Ảnh trình chiếu (${photos.filter((p) => p.is_active).length} đang bật)</h2>
   <label class="btn" for="files">Chọn ảnh để tải lên</label>
   <input id="files" type="file" accept="image/*" multiple hidden>
   <div id="progress"></div>
   ${photos.length ? `<div class="grid">${photos.map(phItem).join("")}</div>` : `<div class="empty">Chưa có ảnh.</div>`}
 </section>`;
-  return page("Lịch thông minh", user, body, UPLOAD_SCRIPT + FORM_SCRIPT);
+  return page("Ảnh · Lịch thông minh", user, body, UPLOAD_SCRIPT, "photos");
 }
 
 // Tải ảnh: tạo phiên -> PUT ảnh gốc -> PUT bản hiển thị + ảnh nhỏ (nếu trình duyệt giải mã được) -> hoàn tất.
@@ -372,13 +386,14 @@ export async function handleAdmin(req: Request, env: Env, user: AdminUser, path:
     if (req.headers.get("Origin") !== new URL(req.url).origin) return badRequest("Yêu cầu không hợp lệ.", 403);
   }
 
-  if (method === "GET" && path === "/") return homePage(env, user);
+  if (method === "GET" && path === "/") return eventsPage(env, user);
+  if (method === "GET" && path === "/photos") return photosPage(env, user);
   if (method === "GET" && path === "/convert") return convertDate(new URL(req.url).searchParams);
 
   // --- sự kiện
   if (method === "POST" && path === "/events") {
     const e = await readEventForm(req);
-    if (typeof e === "string") return homePage(env, user, e);
+    if (typeof e === "string") return eventsPage(env, user, e);
     await env.DB.prepare(
       "INSERT INTO events (description, date, lunar_day, lunar_month, lunar_year, is_recurring) VALUES (?, ?, ?, ?, ?, ?)",
     ).bind(e.description, e.date, e.lunar_day, e.lunar_month, e.lunar_year, e.is_recurring).run();
@@ -396,7 +411,7 @@ export async function handleAdmin(req: Request, env: Env, user: AdminUser, path:
     }
     if (method === "POST") {
       const e = await readEventForm(req, existing);
-      if (typeof e === "string") return homePage(env, user, e);
+      if (typeof e === "string") return eventsPage(env, user, e);
       await env.DB.prepare(
         "UPDATE events SET description = ?, date = ?, lunar_day = ?, lunar_month = ?, lunar_year = ?, is_recurring = ?, updated_at = datetime('now') WHERE id = ?",
       ).bind(e.description, e.date, e.lunar_day, e.lunar_month, e.lunar_year, e.is_recurring, id).run();
@@ -480,11 +495,11 @@ export async function handleAdmin(req: Request, env: Env, user: AdminUser, path:
       if (!photo.has_original) return badRequest("Ảnh chưa tải lên xong.", 409);
       await env.DB.prepare("UPDATE photos SET is_active = 1 - is_active, updated_at = datetime('now') WHERE id = ? AND has_original = 1")
         .bind(photo.id).run();
-      return redirect("/");
+      return redirect("/photos");
     }
     if (method === "POST" && action === "delete") {
       await deletePhoto(env, photo);
-      return redirect("/");
+      return redirect("/photos");
     }
   }
 
