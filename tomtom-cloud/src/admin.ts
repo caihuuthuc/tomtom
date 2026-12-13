@@ -47,7 +47,10 @@ function daysFromToday(iso: string): number {
 const STYLE = `
 :root{--bg:#F2EFE9;--surface:#FAF8F5;--card:#fff;--subtle:#F4F1EA;--border:rgba(46,90,76,.14);
 --text:#1B2420;--text2:#53615B;--muted:#828E89;--accent:#2E5A4C;--soft:rgba(46,90,76,.1);--danger:#A8382B}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);
+*{box-sizing:border-box}
+/* Luôn chừa chỗ thanh cuộn: trang dài và trang ngắn không bị lệch nhau khi chuyển tab */
+html{scrollbar-gutter:stable}
+body{margin:0;background:var(--bg);color:var(--text);
 font:16px/1.45 Inter,system-ui,-apple-system,"Segoe UI",sans-serif}
 main{max-width:880px;margin:0 auto;padding:16px}
 header{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:8px 4px 16px}
