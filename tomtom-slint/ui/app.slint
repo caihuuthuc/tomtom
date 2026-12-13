@@ -16,8 +16,8 @@ export struct EventRow {
 export global Theme {
     in-out property <bool> heritage: false;
 
-    out property <color> bg-app: heritage ? #EFE9DD : #F2EFE9;
-    out property <color> bg-surface: heritage ? #F7F3EB : #FAF8F5;
+    // Nền phủ kín màn hình: xanh rêu rất nhạt (warm) / cát nhạt (heritage), để các khối trắng nổi lên
+    out property <color> bg-app: heritage ? #EBDFD0 : #E3EAE5;
     out property <color> bg-card: heritage ? #FCF9F2 : #FFFFFF;
     out property <color> bg-card-subtle: heritage ? #F0E9DC : #F4F1EA;
     out property <color> border: heritage ? #A8382B26 : #2E5A4C1F;
@@ -508,23 +508,20 @@ export component AppWindow inherits Window {
     title: "A Smart Calendar";
     preferred-width: 1920px;
     preferred-height: 1080px;
+    // Nền phủ kín màn hình, không có khung viền bo góc
     background: Theme.bg-app;
     default-font-family: "Inter";
 
     Rectangle {
-        x: 10px;
-        y: 10px;
-        width: parent.width - 20px;
-        height: parent.height - 20px;
-        background: Theme.bg-surface;
-        border-radius: 32px;
-        border-width: 1px;
-        border-color: Theme.border;
-        drop-shadow-color: Theme.shadow;
-        drop-shadow-blur: 16px;
-        drop-shadow-offset-y: 4px;
+        width: parent.width;
+        height: parent.height;
 
         HorizontalLayout {
+            // Đặt vị trí và kích thước rõ để khung ngoài không tự co giãn theo layout (tránh vòng lặp kích thước)
+            x: 0px;
+            y: 0px;
+            width: parent.width;
+            height: parent.height;
             padding: 16px;
             spacing: 20px;
 
