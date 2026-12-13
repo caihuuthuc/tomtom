@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dữ liệu · tomtom-cloud</title>
+<style>
+:root{--bg:#F2EFE9;--card:#FFFFFF;--subtle:#F4F1EA;--border:rgba(46,90,76,.14);
+--text:#1B2420;--text2:#53615B;--muted:#828E89;--accent:#2E5A4C;--soft:rgba(46,90,76,.09)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.6 Inter,system-ui,-apple-system,"Segoe UI",sans-serif}
+.layout{max-width:1180px;margin:0 auto;padding:32px 20px 80px;display:grid;grid-template-columns:220px 1fr;gap:28px;align-items:start}
+nav{position:sticky;top:20px;font-size:14px}
+nav .proj{display:block;font-weight:700;color:var(--text);text-decoration:none;margin:0 0 10px;font-size:15px}
+nav a{display:block;color:var(--text2);text-decoration:none;padding:6px 10px;border-radius:10px}
+nav a:hover{background:var(--soft);color:var(--accent)}
+nav a.cur{background:var(--soft);color:var(--accent);font-weight:600}
+nav .other{margin-top:14px;padding-top:12px;border-top:1px solid var(--border)}
+main{min-width:0}
+header{margin-bottom:20px}
+h1{font-size:32px;line-height:1.2;margin:4px 0 10px}
+header p{color:var(--text2);font-size:17px;margin:6px 0}
+section{background:var(--card);border:1px solid var(--border);border-radius:20px;padding:22px 26px;margin-top:16px}
+h2{font-size:21px;margin:0 0 10px}
+h3{font-size:17px;margin:18px 0 6px}
+p{margin:8px 0}
+a{color:var(--accent)}
+code{font-family:"Cascadia Code",Consolas,monospace;font-size:.88em;background:var(--subtle);border-radius:6px;padding:1px 5px}
+pre{background:#1E2723;color:#E6EDE9;border-radius:14px;padding:16px 18px;overflow-x:auto;font-size:13.5px;line-height:1.55}
+pre code{background:none;padding:0;color:inherit;font-size:inherit}
+table{width:100%;border-collapse:collapse;margin:10px 0;font-size:15px}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--border);vertical-align:top}
+th{color:var(--text2);font-weight:600;font-size:13.5px;background:var(--subtle)}
+td code{white-space:nowrap}
+figure{margin:14px 0}figure img{display:block;max-width:100%;height:auto;border:1px solid var(--border);border-radius:14px}
+figcaption{color:var(--muted);font-size:13.5px;margin-top:6px}
+ul,ol{margin:8px 0;padding-left:22px}li{margin:4px 0}
+@media(max-width:820px){.layout{grid-template-columns:1fr}nav{position:static}}
+</style>
+</head>
+<body>
+<div class="layout">
+<nav><a class="proj" href="index.html">tomtom-cloud</a><a href="index.html">Mục lục</a><a href="api.html">API và đường dẫn</a><a href="bao-mat.html">Bảo mật và kiểm tra dữ liệu</a><a href="du-lieu.html" class=cur>Dữ liệu</a><a href="kien-truc.html">Kiến trúc</a><a href="ma-nguon.html">Mã nguồn</a><a href="su-kien-am-lich.html">Sự kiện và âm lịch</a>
+<div class="other"><a href="../../tomtom-slint/doc/index.html">Tài liệu tomtom-slint</a><a href="../../docs/lap-lai-va-am-lich.html">Lặp lại và âm lịch</a></div></nav>
+<main>
+<header><h1>Dữ liệu</h1>
+<p>Định nghĩa đầy đủ: [<code>schema.sql</code>](../schema.sql). Chạy được nhiều lần (<code>IF NOT EXISTS</code>).</p>
+<p>D1 là SQLite nên <b>không có kiểu DATE</b>: ngày được lưu dạng chữ <code>YYYY-MM-DD</code>, đúng cách tài liệu SQLite khuyên dùng (các hàm <code>date()</code>, <code>julianday()</code> đọc được, sắp xếp theo chữ cũng là sắp theo ngày). Ràng buộc <code>date = date(date)</code> bảo đảm chuỗi là một ngày có thật.</p></header>
+
+<section id="bảng-events"><h2>Bảng <code>events</code></h2>
+<p>Mỗi dòng là <b>một ngày dương lịch</b> hoặc <b>một ngày âm lịch</b>, không bao giờ cả hai.</p>
+<table><thead><tr><th>Cột</th><th>Kiểu</th><th>Ràng buộc</th><th>Ý nghĩa</th></tr></thead><tbody><tr><td><code>id</code></td><td>INTEGER</td><td>khoá chính, tự tăng</td><td></td></tr><tr><td><code>description</code></td><td>TEXT</td><td>1–200 ký tự sau khi bỏ khoảng trắng</td><td>Tên sự kiện</td></tr><tr><td><code>date</code></td><td>TEXT</td><td>ngày có thật, 1900-01-01 … 2100-12-31</td><td>Ngày dương lịch</td></tr><tr><td><code>lunar_day</code></td><td>INTEGER</td><td>1–30</td><td>Ngày âm</td></tr><tr><td><code>lunar_month</code></td><td>INTEGER</td><td>1–12</td><td>Tháng âm (1 = Giêng, 12 = Chạp)</td></tr><tr><td><code>lunar_year</code></td><td>INTEGER</td><td>1901–2099</td><td>Năm âm; NULL khi lặp lại hằng năm. Form chỉ cho đặt năm âm hiện tại (máy chủ tự điền)</td></tr><tr><td><code>is_recurring</code></td><td>INTEGER</td><td>0 hoặc 1</td><td>Lặp lại hằng năm</td></tr><tr><td><code>created_at</code>, <code>updated_at</code></td><td>TEXT</td><td></td><td>Thời điểm UTC</td></tr></tbody></table>
+<p>Ràng buộc chung của bảng:</p>
+<pre><code>(date IS NOT NULL AND lunar_day IS NULL AND lunar_month IS NULL AND lunar_year IS NULL)
+OR (date IS NULL AND lunar_day IS NOT NULL AND lunar_month IS NOT NULL
+    AND (is_recurring = 1 OR lunar_year IS NOT NULL))</code></pre>
+<p>Ví dụ:</p>
+<table><thead><tr><th>Sự kiện</th><th>date</th><th>lunar_day / month / year</th><th>is_recurring</th></tr></thead><tbody><tr><td>Sinh nhật bố 20/12</td><td><code>1962-12-20</code></td><td>–</td><td>1</td></tr><tr><td>Giỗ ông nội 8/11 âm</td><td>–</td><td>8 / 11 / NULL</td><td>1</td></tr><tr><td>Tất niên 23 tháng Chạp năm Bính Ngọ</td><td>–</td><td>23 / 12 / 2026</td><td>0</td></tr><tr><td>Họp lớp 28/12/2026</td><td><code>2026-12-28</code></td><td>–</td><td>0</td></tr></tbody></table>
+<p>Không có cột tháng nhuận: sự kiện âm lịch luôn tính theo tháng thường (xem <a href="su-kien-am-lich.html">Sự kiện và âm lịch</a>).</p></section>
+<section id="bảng-photos"><h2>Bảng <code>photos</code></h2>
+<table><thead><tr><th>Cột</th><th>Ràng buộc</th><th>Ý nghĩa</th></tr></thead><tbody><tr><td><code>id</code></td><td>khoá chính</td><td></td></tr><tr><td><code>r2_prefix</code></td><td>duy nhất, dạng <code>photos/*/</code></td><td>Thư mục của ảnh trong R2: <code>photos/&lt;uuid&gt;/</code></td></tr><tr><td><code>original_name</code></td><td>≤ 200 ký tự</td><td>Tên file gốc (chỉ để hiển thị)</td></tr><tr><td><code>content_type</code></td><td>một trong 8 loại ảnh</td><td><code>image/jpeg</code>, <code>png</code>, <code>webp</code>, <code>gif</code>, <code>bmp</code>, <code>heic</code>, <code>heif</code>, <code>avif</code></td></tr><tr><td><code>size</code></td><td>1 byte – 50 MB</td><td>Dung lượng ảnh gốc</td></tr><tr><td><code>has_original</code></td><td>0/1</td><td>Đã tải ảnh gốc lên R2</td></tr><tr><td><code>has_display</code></td><td>0/1</td><td>Đã có bản hiển thị ~1600px (Pi tải bản này)</td></tr><tr><td><code>has_thumb</code></td><td>0/1</td><td>Đã có ảnh nhỏ ~480px (cho trang quản trị)</td></tr><tr><td><code>is_active</code></td><td>0/1; chỉ 1 khi <code>has_original = 1</code></td><td>Đang trình chiếu</td></tr><tr><td><code>created_at</code>, <code>updated_at</code></td><td></td><td><code>updated_at</code> đổi thì Pi tải lại ảnh</td></tr></tbody></table>
+<p>Trạng thái của một ảnh:</p>
+<pre><code>tạo (/photos/new)        has_original=0, is_active=0   &quot;Tải lên chưa xong&quot;
+  └─ tải gốc             has_original=1
+       └─ (display/thumb)
+            └─ done      is_active=1                   &quot;Đang trình chiếu&quot;
+                 ⇅ toggle is_active=0                  &quot;Đã tắt&quot;</code></pre>
+<p>Ảnh tải dở bị bỏ (đóng trình duyệt giữa chừng) vẫn hiện "Tải lên chưa xong"; người dùng xoá trên trang quản trị.</p></section>
+<section id="bảng-meta"><h2>Bảng <code>meta</code></h2>
+<p>Một dòng <code>(&#x27;version&#x27;, n)</code>. Sáu trigger (<code>events_ins/upd/del</code>, <code>photos_ins/upd/del</code>) tăng <code>n</code> sau mỗi thay đổi. Pi so số này để biết khi nào cần tải lại (xem <a href="kien-truc.html#pi-biết-dữ-liệu-đổi-bằng-cách-nào">Kiến trúc</a>).</p></section>
+<section id="r2-bucket-tomtom-photos"><h2>R2: bucket <code>tomtom-photos</code></h2>
+<pre><code>photos/&lt;uuid&gt;/original      ảnh gốc, giữ nguyên để lưu trữ (content-type như lúc tải lên)
+photos/&lt;uuid&gt;/display.jpg   JPEG ~1600px, chất lượng 0,86
+photos/&lt;uuid&gt;/thumb.jpg     JPEG ~480px,  chất lượng 0,8</code></pre>
+<p>Xoá ảnh trên trang quản trị xoá cả ba object và dòng trong bảng. R2 chỉ giữ một bản: nên định kỳ sao lưu bucket (xem <a href="../README.md#sao-lưu">README dự án</a>).</p></section>
+<section id="đổi-cấu-trúc-bảng"><h2>Đổi cấu trúc bảng</h2>
+<p>Chưa có hệ thống migration. Khi đổi <code>schema.sql</code>:</p>
+<ul><li><b>Máy local:</b> xoá bảng rồi chạy lại <code>npm run db:init:local</code> (mất dữ liệu thử).</li><li><b>Trên Cloudflare (khi đã có dữ liệu thật):</b> viết câu lệnh <code>ALTER TABLE</code> / tạo bảng mới rồi chép dữ liệu, chạy bằng <code>npx wrangler d1 execute tomtom --remote --file &lt;file&gt;.sql</code>. Nên <code>wrangler d1 export</code> trước.</li></ul></section>
+</main>
+</div>
+</body>
+</html>

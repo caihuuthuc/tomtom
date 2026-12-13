@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sự kiện và âm lịch · tomtom-cloud</title>
+<style>
+:root{--bg:#F2EFE9;--card:#FFFFFF;--subtle:#F4F1EA;--border:rgba(46,90,76,.14);
+--text:#1B2420;--text2:#53615B;--muted:#828E89;--accent:#2E5A4C;--soft:rgba(46,90,76,.09)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.6 Inter,system-ui,-apple-system,"Segoe UI",sans-serif}
+.layout{max-width:1180px;margin:0 auto;padding:32px 20px 80px;display:grid;grid-template-columns:220px 1fr;gap:28px;align-items:start}
+nav{position:sticky;top:20px;font-size:14px}
+nav .proj{display:block;font-weight:700;color:var(--text);text-decoration:none;margin:0 0 10px;font-size:15px}
+nav a{display:block;color:var(--text2);text-decoration:none;padding:6px 10px;border-radius:10px}
+nav a:hover{background:var(--soft);color:var(--accent)}
+nav a.cur{background:var(--soft);color:var(--accent);font-weight:600}
+nav .other{margin-top:14px;padding-top:12px;border-top:1px solid var(--border)}
+main{min-width:0}
+header{margin-bottom:20px}
+h1{font-size:32px;line-height:1.2;margin:4px 0 10px}
+header p{color:var(--text2);font-size:17px;margin:6px 0}
+section{background:var(--card);border:1px solid var(--border);border-radius:20px;padding:22px 26px;margin-top:16px}
+h2{font-size:21px;margin:0 0 10px}
+h3{font-size:17px;margin:18px 0 6px}
+p{margin:8px 0}
+a{color:var(--accent)}
+code{font-family:"Cascadia Code",Consolas,monospace;font-size:.88em;background:var(--subtle);border-radius:6px;padding:1px 5px}
+pre{background:#1E2723;color:#E6EDE9;border-radius:14px;padding:16px 18px;overflow-x:auto;font-size:13.5px;line-height:1.55}
+pre code{background:none;padding:0;color:inherit;font-size:inherit}
+table{width:100%;border-collapse:collapse;margin:10px 0;font-size:15px}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--border);vertical-align:top}
+th{color:var(--text2);font-weight:600;font-size:13.5px;background:var(--subtle)}
+td code{white-space:nowrap}
+figure{margin:14px 0}figure img{display:block;max-width:100%;height:auto;border:1px solid var(--border);border-radius:14px}
+figcaption{color:var(--muted);font-size:13.5px;margin-top:6px}
+ul,ol{margin:8px 0;padding-left:22px}li{margin:4px 0}
+@media(max-width:820px){.layout{grid-template-columns:1fr}nav{position:static}}
+</style>
+</head>
+<body>
+<div class="layout">
+<nav><a class="proj" href="index.html">tomtom-cloud</a><a href="index.html">Mục lục</a><a href="api.html">API và đường dẫn</a><a href="bao-mat.html">Bảo mật và kiểm tra dữ liệu</a><a href="du-lieu.html">Dữ liệu</a><a href="kien-truc.html">Kiến trúc</a><a href="ma-nguon.html">Mã nguồn</a><a href="su-kien-am-lich.html" class=cur>Sự kiện và âm lịch</a>
+<div class="other"><a href="../../tomtom-slint/doc/index.html">Tài liệu tomtom-slint</a><a href="../../docs/lap-lai-va-am-lich.html">Lặp lại và âm lịch</a></div></nav>
+<main>
+<header><h1>Sự kiện và âm lịch</h1>
+<p>Giải thích dài hơn, có hình: <a href="../../docs/lap-lai-va-am-lich.html">docs/lap-lai-va-am-lich.html</a>.</p></header>
+
+<section id="bốn-loại-sự-kiện"><h2>Bốn loại sự kiện</h2>
+<table><thead><tr><th></th><th>Một lần</th><th>Lặp lại hằng năm</th></tr></thead><tbody><tr><td><b>Dương lịch</b></td><td>Đúng ngày <code>date</code></td><td>Cùng ngày/tháng của <code>date</code> mỗi năm; 29/2 vào năm không nhuận → 28/2</td></tr><tr><td><b>Âm lịch</b></td><td><code>lunar_day/lunar_month</code> của năm âm <code>lunar_year</code></td><td><code>lunar_day/lunar_month</code> mỗi năm âm</td></tr></tbody></table>
+<p>Trên form:</p>
+<ul><li>Chọn <b>Dương lịch</b> hoặc <b>Âm lịch</b>; mỗi lúc chỉ hiện ô chọn của loại đang chọn.</li><li>Dưới ô chọn hiện ngày quy đổi sang lịch kia, cập nhật ngay khi đổi ngày (ví dụ "Âm lịch: mùng 5 tháng 11 năm Bính Ngọ", "Dương lịch: 31/12/2026", "Lần tới: 16/12/2026 dương lịch").</li><li>Đổi loại lịch thì ô mới được điền sẵn ngày tương ứng với ngày đang chọn.</li><li>Âm lịch <b>không chọn năm</b>: sự kiện một lần luôn thuộc năm âm hiện tại (máy chủ tự điền).</li></ul>
+<figure><a href="img/sua-su-kien-am.png"><img src="img/sua-su-kien-am.png" alt="Sửa sự kiện âm lịch lặp lại hằng năm: hiện ngày dương của lần tới" loading="lazy"></a><figcaption>Sửa sự kiện âm lịch lặp lại hằng năm: hiện ngày dương của lần tới</figcaption></figure>
+<figure><a href="img/sua-su-kien-duong.png"><img src="img/sua-su-kien-duong.png" alt="Sửa sự kiện dương lịch: hiện ngày âm tương ứng" loading="lazy"></a><figcaption>Sửa sự kiện dương lịch: hiện ngày âm tương ứng</figcaption></figure></section>
+<section id="quy-ước-khi-tính"><h2>Quy ước khi tính</h2>
+<ul><li><b>Tháng nhuận:</b> bỏ qua. Giỗ ngày 10/4 âm vào năm có tháng 4 nhuận tính theo tháng 4 thường (tháng đầu).</li><li><b>Ngày 30 vào tháng thiếu</b> (chỉ có 29 ngày): lấy ngày 29.</li><li><b>Năm âm khác năm dương:</b> tháng Chạp, Tết có thể rơi vào năm dương sau. Ví dụ 23 tháng Chạp năm Bính Ngọ (2026) là 30/01/2027.</li><li>Giờ Việt Nam (UTC+7) cho cả "hôm nay" và thuật toán âm lịch.</li></ul></section>
+<section id="thuật-toán"><h2>Thuật toán</h2>
+<p>[<code>src/lunar.ts</code>](../src/lunar.ts) chép từ thuật toán của Hồ Ngọc Đức (cùng thuật toán với <code>lunar.rs</code> phía Pi):</p>
+<ul><li><code>solarToLunar(iso)</code>: ngày dương → <code>{day, month, year, leap}</code>. Dùng kỳ trăng mới và kinh độ mặt trời để tìm tháng 11 âm (tháng chứa Đông chí) rồi xác định tháng nhuận.</li><li><code>findLunar(day, month, from, lunarYear?)</code>: ngày dương đầu tiên từ <code>from</code> trở đi có ngày âm <code>day/month</code>.</li><li><code>lunarToSolar(day, month, year)</code>: <code>findLunar</code> bắt đầu từ 1/1 dương của năm đó, giới hạn trong năm âm <code>year</code>.</li><li><code>nextOccurrence(event, today)</code>: lần diễn ra tiếp theo, hoặc <code>null</code> nếu sự kiện một lần đã qua.</li></ul>
+<h3 id="hiệu-năng">Hiệu năng</h3>
+<p><code>findLunar</code> không dò từng ngày. Mỗi vòng đổi một ngày sang âm lịch để biết đang ở tháng nào, rồi nhảy thẳng <code>round(29,53 × k) + 2</code> ngày tới khoảng mùng 2–3 của tháng cần tìm (<code>k</code> là số tháng âm phải nhảy).</p>
+<table><thead><tr><th></th><th>Số lần đổi dương → âm (xấu nhất)</th><th>Thời gian (xấu nhất)</th></tr></thead><tbody><tr><td>Dò từng ngày (bản cũ)</td><td>384</td><td>khoảng 3,5 ms</td></tr><tr><td>Nhảy theo tháng</td><td>3–5</td><td>khoảng 24 µs</td></tr></tbody></table>
+<p>Đã so sánh hai cách trên 14.832 trường hợp (mọi ngày/tháng âm, nhiều điểm bắt đầu, có giới hạn năm): không khác nhau.</p></section>
+<section id="danh-sách-trên-trang-quản-trị"><h2>Danh sách trên trang quản trị</h2>
+<p><code>homePage</code> tính <code>nextOccurrence</code> cho từng sự kiện:</p>
+<ul><li>có lần tới → mục "Sự kiện sắp tới", sắp theo ngày, nhãn "Hôm nay", "Ngày mai", "Còn N ngày";</li><li>không có (sự kiện một lần đã qua) → mục "Đã qua", làm mờ.</li></ul></section>
+</main>
+</div>
+</body>
+</html>

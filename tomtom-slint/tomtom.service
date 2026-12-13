@@ -1,0 +1,19 @@
+# /etc/systemd/system/tomtom.service
+# Sửa User và đường dẫn nếu khác, rồi:
+#   sudo systemctl daemon-reload && sudo systemctl enable --now tomtom
+[Unit]
+Description=tomtom smart calendar
+After=network-online.target systemd-user-sessions.service
+Wants=network-online.target
+
+[Service]
+User=pi
+SupplementaryGroups=video render input
+WorkingDirectory=/home/pi/tomtom
+# .env trong WorkingDirectory chứa TOMTOM_API_URL, TOMTOM_DEVICE_TOKEN (và các TOMTOM_* tuỳ chọn)
+ExecStart=/home/pi/tomtom/tomtom-slint
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,28 @@
+name = "tomtom-cloud"
+main = "src/index.ts"
+compatibility_date = "2026-12-01"
+
+# Không mở địa chỉ *.workers.dev: chỉ dùng tên miền riêng đặt sau Cloudflare Access.
+# (Worker vẫn tự kiểm tra token Access, nên dù có mở cũng không vào được trang quản trị.)
+workers_dev = false
+
+# Sau khi tạo tên miền trên Cloudflare, bỏ dấu # và sửa cho đúng:
+# routes = [{ pattern = "lich.example.com", custom_domain = true }]
+
+[[d1_databases]]
+binding = "DB"
+database_name = "tomtom"
+# `npx wrangler d1 create tomtom` sẽ in ra database_id: dán vào đây
+database_id = "00000000-0000-0000-0000-000000000000"
+
+[[r2_buckets]]
+binding = "PHOTOS"
+bucket_name = "tomtom-photos"
+
+[vars]
+# Cloudflare Access: điền sau khi tạo Access application (xem README)
+ACCESS_TEAM_DOMAIN = ""   # ví dụ "https://ten-nhom.cloudflareaccess.com"
+ACCESS_AUD = ""           # "Application Audience (AUD) Tag" của application
+
+# Bí mật, đặt bằng lệnh, KHÔNG ghi vào file này:
+#   npx wrangler secret put DEVICE_TOKEN

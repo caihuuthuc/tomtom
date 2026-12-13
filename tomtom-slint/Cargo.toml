@@ -1,0 +1,50 @@
+[package]
+name = "tomtom-slint"
+version = "0.1.0"
+description = "A Smart Calendar - Slint UI for Raspberry Pi"
+authors = ["Huu-Thuc Cai"]
+edition = "2024"
+
+# Hai cách chạy:
+#   - desktop (mặc định): cửa sổ thường qua winit, để phát triển trên PC
+#       cargo run -- --demo
+#   - kiosk: vẽ thẳng ra màn hình qua DRM/KMS, không cần X11/Wayland (Raspberry Pi)
+#       cargo build --release --no-default-features --features kiosk
+[features]
+default = ["desktop"]
+desktop = ["slint/backend-winit"]
+kiosk = ["slint/backend-linuxkms-noseat"]
+
+[dependencies]
+# Hiện dùng bộ vẽ bằng CPU (software renderer): nhẹ, không phụ thuộc GPU, và chỉ vẽ lại vùng thay đổi
+# (đồng hồ, danh sách sự kiện). Khi làm phát video sẽ chuyển sang bộ vẽ OpenGL trên GPU của Pi 4 (xem TODO).
+slint = { version = "1.19", default-features = false, features = [
+    "std",
+    "compat-1-2",
+    "renderer-software",
+    "software-renderer-systemfonts",
+] }
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "time", "fs", "sync"] }
+reqwest = { version = "0.12", default-features = false, features = ["rustls-tls", "json"] }
+image = { version = "0.25", default-features = false, features = ["jpeg", "png", "webp", "gif", "bmp"] }
+chrono = "0.4"
+chrono-tz = "0.10"
+serde = { version = "1", features = ["derive"] }
+dotenvy = "0.15"
+dirs = "6"
+anyhow = "1"
+
+[build-dependencies]
+slint-build = "1.19"
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 4
+panic = "abort"
+strip = true
+
+# Bản debug (cargo run) vẫn tối ưu các thư viện, nhất là bộ vẽ của Slint,
+# để hiệu ứng trượt/mờ dần không bị giật khi chạy thử. Code của app vẫn build debug.
+[profile.dev.package."*"]
+opt-level = 3

@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mã nguồn · tomtom-cloud</title>
+<style>
+:root{--bg:#F2EFE9;--card:#FFFFFF;--subtle:#F4F1EA;--border:rgba(46,90,76,.14);
+--text:#1B2420;--text2:#53615B;--muted:#828E89;--accent:#2E5A4C;--soft:rgba(46,90,76,.09)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.6 Inter,system-ui,-apple-system,"Segoe UI",sans-serif}
+.layout{max-width:1180px;margin:0 auto;padding:32px 20px 80px;display:grid;grid-template-columns:220px 1fr;gap:28px;align-items:start}
+nav{position:sticky;top:20px;font-size:14px}
+nav .proj{display:block;font-weight:700;color:var(--text);text-decoration:none;margin:0 0 10px;font-size:15px}
+nav a{display:block;color:var(--text2);text-decoration:none;padding:6px 10px;border-radius:10px}
+nav a:hover{background:var(--soft);color:var(--accent)}
+nav a.cur{background:var(--soft);color:var(--accent);font-weight:600}
+nav .other{margin-top:14px;padding-top:12px;border-top:1px solid var(--border)}
+main{min-width:0}
+header{margin-bottom:20px}
+h1{font-size:32px;line-height:1.2;margin:4px 0 10px}
+header p{color:var(--text2);font-size:17px;margin:6px 0}
+section{background:var(--card);border:1px solid var(--border);border-radius:20px;padding:22px 26px;margin-top:16px}
+h2{font-size:21px;margin:0 0 10px}
+h3{font-size:17px;margin:18px 0 6px}
+p{margin:8px 0}
+a{color:var(--accent)}
+code{font-family:"Cascadia Code",Consolas,monospace;font-size:.88em;background:var(--subtle);border-radius:6px;padding:1px 5px}
+pre{background:#1E2723;color:#E6EDE9;border-radius:14px;padding:16px 18px;overflow-x:auto;font-size:13.5px;line-height:1.55}
+pre code{background:none;padding:0;color:inherit;font-size:inherit}
+table{width:100%;border-collapse:collapse;margin:10px 0;font-size:15px}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--border);vertical-align:top}
+th{color:var(--text2);font-weight:600;font-size:13.5px;background:var(--subtle)}
+td code{white-space:nowrap}
+figure{margin:14px 0}figure img{display:block;max-width:100%;height:auto;border:1px solid var(--border);border-radius:14px}
+figcaption{color:var(--muted);font-size:13.5px;margin-top:6px}
+ul,ol{margin:8px 0;padding-left:22px}li{margin:4px 0}
+@media(max-width:820px){.layout{grid-template-columns:1fr}nav{position:static}}
+</style>
+</head>
+<body>
+<div class="layout">
+<nav><a class="proj" href="index.html">tomtom-cloud</a><a href="index.html">Mục lục</a><a href="api.html">API và đường dẫn</a><a href="bao-mat.html">Bảo mật và kiểm tra dữ liệu</a><a href="du-lieu.html">Dữ liệu</a><a href="kien-truc.html">Kiến trúc</a><a href="ma-nguon.html" class=cur>Mã nguồn</a><a href="su-kien-am-lich.html">Sự kiện và âm lịch</a>
+<div class="other"><a href="../../tomtom-slint/doc/index.html">Tài liệu tomtom-slint</a><a href="../../docs/lap-lai-va-am-lich.html">Lặp lại và âm lịch</a></div></nav>
+<main>
+<header><h1>Mã nguồn</h1>
+</header>
+<section><pre><code>tomtom-cloud/
+├─ wrangler.toml      cấu hình Worker: tên, binding D1 (DB) và R2 (PHOTOS), biến Access
+├─ schema.sql         bảng, ràng buộc, trigger (xem du-lieu.md)
+├─ package.json       lệnh: dev, db:init:local, db:init:remote, deploy, typecheck
+├─ tsconfig.json
+├─ .dev.vars          (không commit) biến khi chạy local: DEV_SKIP_ACCESS, DEVICE_TOKEN
+└─ src/
+   ├─ index.ts        điểm vào, chia /api và trang quản trị
+   ├─ auth.ts         Env, khoá thiết bị, JWT Cloudflare Access
+   ├─ api.ts          API cho Pi
+   ├─ admin.ts        trang quản trị (HTML + xử lý form + tải ảnh)
+   ├─ validate.ts     kiểm tra dữ liệu người dùng gửi lên
+   ├─ db.ts           kiểu dữ liệu và câu truy vấn D1
+   └─ lunar.ts        âm lịch, lần diễn ra tiếp theo</code></pre>
+<p>Không có thư viện chạy kèm (runtime dependency) nào: chỉ dùng API có sẵn của Workers (<code>fetch</code>, <code>crypto.subtle</code>, <code>FixedLengthStream</code>, D1, R2). Các gói trong <code>devDependencies</code> chỉ dùng khi phát triển.</p></section>
+<section id="srcindexts"><h2><code>src/index.ts</code></h2>
+<p><code>fetch(req, env)</code>: đường dẫn <code>/api/*</code> → kiểm <code>deviceAuthorized</code> → <code>handleApi</code>. Còn lại → <code>adminUser</code> → <code>handleAdmin</code>. Xem <a href="kien-truc.html#luồng-một-request">Kiến trúc</a>.</p></section>
+<section id="srcauthts"><h2><code>src/auth.ts</code></h2>
+<table><thead><tr><th>Tên</th><th>Việc làm</th></tr></thead><tbody><tr><td><code>Env</code></td><td>Các binding và biến: <code>DB</code>, <code>PHOTOS</code>, <code>DEVICE_TOKEN</code>, <code>ACCESS_TEAM_DOMAIN</code>, <code>ACCESS_AUD</code>, <code>DEV_SKIP_ACCESS</code></td></tr><tr><td><code>deviceAuthorized(req, env)</code></td><td>So khoá Bearer với <code>DEVICE_TOKEN</code> (thời gian không đổi); khoá chưa đặt hoặc &lt; 16 ký tự thì từ chối</td></tr><tr><td><code>adminUser(req, env)</code></td><td>Trả <code>{email}</code> nếu JWT Access hợp lệ, không thì <code>null</code></td></tr><tr><td><code>accessKeys(team)</code></td><td>Lấy và lưu tạm 1 giờ khoá công khai của Access</td></tr><tr><td><code>b64urlDecode(s)</code></td><td>Giải mã base64url của JWT</td></tr></tbody></table></section>
+<section id="srcapits"><h2><code>src/api.ts</code></h2>
+<p><code>handleApi(req, env, path)</code>: ba đường dẫn <code>/api/version</code>, <code>/api/state</code>, <code>/api/photos/:id</code>. Định dạng dữ liệu: <a href="api.html#api-cho-màn-hình-lịch-srcapits">API</a>.</p></section>
+<section id="srcadmints"><h2><code>src/admin.ts</code></h2>
+<p>Phần lớn nhất. Chia ba khối:</p>
+<p><b>Tiện ích:</b> <code>esc</code> (thoát HTML), <code>html</code>, <code>redirect</code>, <code>json</code>, <code>todayVN</code>, <code>formatDate</code>, <code>daysFromToday</code>, <code>canChi</code> (tên năm can chi), <code>monthName</code> (Giêng…Chạp), <code>lunarDayText</code> ("mùng 5"), <code>currentLunarYear</code>.</p>
+<p><b>Giao diện:</b></p>
+<table><thead><tr><th>Tên</th><th>Việc làm</th></tr></thead><tbody><tr><td><code>STYLE</code></td><td>CSS của trang (cùng bảng màu "warm" với màn hình lịch)</td></tr><tr><td><code>page(title, user, body, script)</code></td><td>Khung HTML chung</td></tr><tr><td><code>eventForm(action, e?, submit)</code></td><td>Form thêm/sửa sự kiện; <code>e</code> có giá trị thì điền sẵn</td></tr><tr><td><code>FORM_SCRIPT</code></td><td>Ẩn/hiện ô dương/âm, gọi <code>/convert</code> để hiện ngày quy đổi, điền sẵn khi đổi loại lịch</td></tr><tr><td><code>describeDate(e, next)</code></td><td>Dòng mô tả ngày trong danh sách ("Âm 8/11 hằng năm · 16/12/2026")</td></tr><tr><td><code>homePage(env, user, error)</code></td><td>Trang chính: form, sự kiện sắp tới/đã qua, lưới ảnh</td></tr><tr><td><code>UPLOAD_SCRIPT</code></td><td>Tải ảnh: kiểm tra trước, gọi 5 bước tải, tạo bản 1600px và 480px bằng canvas</td></tr><tr><td><code>editEventPage(env, user, id)</code></td><td>Trang sửa sự kiện</td></tr></tbody></table>
+<p><b>Xử lý:</b></p>
+<table><thead><tr><th>Tên</th><th>Việc làm</th></tr></thead><tbody><tr><td><code>readEventForm(req, existing?)</code></td><td>Đọc form (≤ 16 KB), tự điền năm âm, gọi <code>parseEvent</code></td></tr><tr><td><code>readLimited(req, max)</code></td><td>Đọc thân request dạng chữ, quá <code>max</code> byte thì <code>null</code></td></tr><tr><td><code>peekStream(body, n)</code></td><td>Đọc <code>n</code> byte đầu của luồng để nhận dạng ảnh mà vẫn ghi đủ luồng vào R2</td></tr><tr><td><code>badRequest(msg, status)</code></td><td>Phản hồi lỗi dạng chữ</td></tr><tr><td><code>deletePhoto(env, p)</code></td><td>Xoá 3 object R2 và dòng D1</td></tr><tr><td><code>convertDate(q)</code></td><td><code>GET /convert</code>: đổi ngày cho form</td></tr><tr><td><code>handleAdmin(req, env, user, path)</code></td><td>Kiểm <code>Origin</code>, rồi định tuyến mọi đường dẫn quản trị (<a href="api.html#trang-quản-trị-srcadmints">danh sách</a>)</td></tr></tbody></table></section>
+<section id="srcvalidatets"><h2><code>src/validate.ts</code></h2>
+<table><thead><tr><th>Tên</th><th>Việc làm</th></tr></thead><tbody><tr><td><code>LIMITS</code></td><td>Mọi giới hạn ở một chỗ (độ dài, năm, kích thước)</td></tr><tr><td><code>ORIGINAL_TYPES</code>, <code>PI_READABLE_TYPES</code></td><td>Loại ảnh nhận được / Pi đọc được</td></tr><tr><td><code>cleanText(raw, max, label)</code></td><td>Chuẩn hoá và kiểm độ dài chữ</td></tr><tr><td><code>strictInt(raw, min, max)</code></td><td>Số nguyên chặt chẽ trong khoảng</td></tr><tr><td><code>isoDate(raw)</code></td><td>Ngày <code>YYYY-MM-DD</code> có thật trong 1900–2100</td></tr><tr><td><code>parseEvent(fields)</code></td><td>Kiểm form sự kiện → <code>EventInput</code> hoặc lỗi</td></tr><tr><td><code>parsePhotoMeta(raw)</code></td><td>Kiểm <code>{name, type, size}</code> khi tạo ảnh</td></tr><tr><td><code>sniffImage(bytes)</code></td><td>Nhận dạng loại ảnh từ byte đầu file</td></tr><tr><td><code>typeMatches(declared, sniffed)</code></td><td>Loại khai báo có khớp loại thật không (HEIC/HEIF/AVIF tính là một nhóm)</td></tr></tbody></table>
+<p>Quy tắc chi tiết: <a href="bao-mat.html">Bảo mật và kiểm tra dữ liệu</a>.</p></section>
+<section id="srcdbts"><h2><code>src/db.ts</code></h2>
+<p><code>EventRow</code>, <code>PhotoRow</code> (kiểu một dòng), và các truy vấn: <code>version</code>, <code>allEvents</code>, <code>getEvent</code>, <code>allPhotos</code>, <code>activePhotos</code>, <code>getPhoto</code>. <code>photoKey(p, kind)</code> ghép khoá R2 (<code>original</code> / <code>display.jpg</code> / <code>thumb.jpg</code>).</p></section>
+<section id="srclunarts"><h2><code>src/lunar.ts</code></h2>
+<p><code>solarToLunar</code>, <code>addDays</code>, <code>findLunar</code>, <code>lunarToSolar</code>, <code>nextOccurrence</code>. Xem <a href="su-kien-am-lich.html#thuật-toán">Sự kiện và âm lịch</a>.</p></section>
+<section id="thêm-một-trường-mới-cho-sự-kiện-ví-dụ"><h2>Thêm một trường mới cho sự kiện (ví dụ)</h2>
+<ol><li><code>schema.sql</code>: thêm cột và <code>CHECK</code>; với D1 đã có dữ liệu thì viết <code>ALTER TABLE</code> (xem <a href="du-lieu.html#đổi-cấu-trúc-bảng">Dữ liệu</a>).</li><li><code>db.ts</code>: thêm vào <code>EventRow</code> và <code>EVENT_COLS</code>.</li><li><code>validate.ts</code>: kiểm trong <code>parseEvent</code>, thêm vào <code>EventInput</code>.</li><li><code>admin.ts</code>: ô nhập trong <code>eventForm</code>, câu <code>INSERT</code>/<code>UPDATE</code> trong <code>handleAdmin</code>.</li><li><code>api.ts</code>: trả trong <code>/api/state</code> nếu Pi cần; rồi cập nhật <code>ApiEvent</code> bên <code>tomtom-slint/src/api.rs</code>.</li></ol></section>
+</main>
+</div>
+</body>
+</html>

@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mã nguồn · tomtom-slint</title>
+<style>
+:root{--bg:#F2EFE9;--card:#FFFFFF;--subtle:#F4F1EA;--border:rgba(46,90,76,.14);
+--text:#1B2420;--text2:#53615B;--muted:#828E89;--accent:#2E5A4C;--soft:rgba(46,90,76,.09)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.6 Inter,system-ui,-apple-system,"Segoe UI",sans-serif}
+.layout{max-width:1180px;margin:0 auto;padding:32px 20px 80px;display:grid;grid-template-columns:220px 1fr;gap:28px;align-items:start}
+nav{position:sticky;top:20px;font-size:14px}
+nav .proj{display:block;font-weight:700;color:var(--text);text-decoration:none;margin:0 0 10px;font-size:15px}
+nav a{display:block;color:var(--text2);text-decoration:none;padding:6px 10px;border-radius:10px}
+nav a:hover{background:var(--soft);color:var(--accent)}
+nav a.cur{background:var(--soft);color:var(--accent);font-weight:600}
+nav .other{margin-top:14px;padding-top:12px;border-top:1px solid var(--border)}
+main{min-width:0}
+header{margin-bottom:20px}
+h1{font-size:32px;line-height:1.2;margin:4px 0 10px}
+header p{color:var(--text2);font-size:17px;margin:6px 0}
+section{background:var(--card);border:1px solid var(--border);border-radius:20px;padding:22px 26px;margin-top:16px}
+h2{font-size:21px;margin:0 0 10px}
+h3{font-size:17px;margin:18px 0 6px}
+p{margin:8px 0}
+a{color:var(--accent)}
+code{font-family:"Cascadia Code",Consolas,monospace;font-size:.88em;background:var(--subtle);border-radius:6px;padding:1px 5px}
+pre{background:#1E2723;color:#E6EDE9;border-radius:14px;padding:16px 18px;overflow-x:auto;font-size:13.5px;line-height:1.55}
+pre code{background:none;padding:0;color:inherit;font-size:inherit}
+table{width:100%;border-collapse:collapse;margin:10px 0;font-size:15px}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--border);vertical-align:top}
+th{color:var(--text2);font-weight:600;font-size:13.5px;background:var(--subtle)}
+td code{white-space:nowrap}
+figure{margin:14px 0}figure img{display:block;max-width:100%;height:auto;border:1px solid var(--border);border-radius:14px}
+figcaption{color:var(--muted);font-size:13.5px;margin-top:6px}
+ul,ol{margin:8px 0;padding-left:22px}li{margin:4px 0}
+@media(max-width:820px){.layout{grid-template-columns:1fr}nav{position:static}}
+</style>
+</head>
+<body>
+<div class="layout">
+<nav><a class="proj" href="index.html">tomtom-slint</a><a href="index.html">Mục lục</a><a href="anh-va-cache.html">Ảnh và cache</a><a href="cau-hinh.html">Cấu hình</a><a href="giao-dien.html">Giao diện</a><a href="kien-truc.html">Kiến trúc</a><a href="ma-nguon.html" class=cur>Mã nguồn</a><a href="trien-khai.html">Cài lên Pi</a>
+<div class="other"><a href="../../tomtom-cloud/doc/index.html">Tài liệu tomtom-cloud</a><a href="../../docs/lap-lai-va-am-lich.html">Lặp lại và âm lịch</a></div></nav>
+<main>
+<header><h1>Mã nguồn</h1>
+</header>
+<section><pre><code>tomtom-slint/
+├─ Cargo.toml        feature desktop | kiosk, thư viện, profile release
+├─ build.rs          biên dịch ui/app.slint
+├─ Cross.toml        biên dịch chéo cho Pi bằng cross
+├─ tomtom.service    file systemd mẫu
+├─ ui/app.slint      giao diện
+└─ src/
+   ├─ main.rs        điểm vào, timer, cập nhật đồng hồ/lịch
+   ├─ config.rs      đọc và kiểm tra cấu hình
+   ├─ api.rs         gọi Worker, vòng đồng bộ
+   ├─ occurrence.rs  lần diễn ra tiếp theo của sự kiện
+   ├─ lunar.rs       đổi dương lịch sang âm lịch
+   ├─ almanac.rs     cách gọi ngày âm, nhãn ngày lễ
+   ├─ date.rs        thứ, ngày dương
+   ├─ photos.rs      cache ảnh
+   ├─ slides.rs      trình chiếu
+   ├─ demo.rs        dữ liệu mẫu
+   └─ snapshot.rs    vẽ ra PNG, đo tốc độ</code></pre></section>
+<section id="mainrs"><h2>main.rs</h2>
+<table><thead><tr><th>Tên</th><th>Việc làm</th></tr></thead><tbody><tr><td><code>TZ</code>, <code>today()</code></td><td>Múi giờ Việt Nam, ngày hôm nay theo múi giờ đó</td></tr><tr><td><code>set_events(app, rows)</code></td><td>Dòng đầu là "sự kiện kế tiếp", còn lại vào danh sách sau</td></tr><tr><td><code>update_calendar(app)</code></td><td>Thứ, ngày dương, ngày âm, can chi, nhãn ngày lễ</td></tr><tr><td><code>update_clock(app)</code></td><td>Giờ:phút:giây</td></tr><tr><td><code>init_static(app, cfg)</code></td><td>Bảng màu, kiểu hiện ảnh, thời gian mờ dần, đồng hồ, lịch</td></tr><tr><td><code>main()</code></td><td>Đọc cấu hình (sai thì in lỗi, thoát mã 2); <code>--snapshot</code> thì sang <code>snapshot::run</code>; tạo tokio, cửa sổ, nguồn dữ liệu (demo hoặc <code>Backend</code>), hai timer</td></tr></tbody></table></section>
+<section id="configrs"><h2>config.rs</h2>
+<p><code>Config</code> và việc kiểm tra. Xem <a href="cau-hinh.html">Cấu hình</a>.</p></section>
+<section id="apirs"><h2>api.rs</h2>
+<table><thead><tr><th>Tên</th><th>Việc làm</th></tr></thead><tbody><tr><td><code>Client</code></td><td><code>new(url, token)</code>, <code>version()</code>, <code>state()</code>, <code>photo_bytes(id)</code> (từ chối ảnh lớn hơn 60 MB)</td></tr><tr><td><code>State</code>, <code>ApiEvent</code>, <code>ApiPhoto</code></td><td>Dữ liệu trả về từ <code>/api/state</code></td></tr><tr><td><code>upcoming_rows(events, today)</code></td><td>Đổi <code>ApiEvent</code> sang <code>StoredEvent</code> rồi tính danh sách hiển thị</td></tr><tr><td><code>event_row(title, date, today)</code></td><td>Một <code>EventRow</code>: nhãn ngày, "còn N ngày", ngày âm</td></tr><tr><td><code>sync_photos(client, cache_dir, list)</code></td><td>Đưa mọi ảnh vào cache, xoá ảnh thừa, trả danh sách đường dẫn</td></tr><tr><td><code>Backend</code></td><td><code>run()</code> vòng đồng bộ, <code>reload()</code>, <code>refresh_events()</code> khi sang ngày</td></tr></tbody></table></section>
+<section id="occurrencers"><h2>occurrence.rs</h2>
+<table><thead><tr><th>Tên</th><th>Việc làm</th></tr></thead><tbody><tr><td><code>When</code></td><td><code>Solar(ngày)</code> hoặc <code>Lunar(ngày, tháng, năm?)</code></td></tr><tr><td><code>StoredEvent::from_columns(...)</code></td><td>Tạo từ các cột của máy chủ; dữ liệu không hợp lệ thì bỏ qua</td></tr><tr><td><code>upcoming_rows(events, today)</code></td><td>Sự kiện trong 1 tháng tới, sắp theo ngày</td></tr><tr><td><code>next_occurrence(when, is_recurring, today)</code></td><td>Lần diễn ra tiếp theo hoặc <code>None</code></td></tr><tr><td><code>find_lunar(day, month, from, lunar_year)</code></td><td>Ngày dương đầu tiên từ <code>from</code> có ngày âm đó (nhảy theo tháng)</td></tr></tbody></table>
+<p>Quy ước tháng nhuận, ngày 30 và 29/2: <a href="../../tomtom-cloud/doc/su-kien-am-lich.html">Sự kiện và âm lịch</a>. Test: <code>one_time</code>, <code>yearly_solar</code>, <code>yearly_lunar</code>, <code>lunar_30_in_short_month</code>, <code>skips_leap_month</code>, <code>month_jump_matches_day_by_day</code> (so với cách dò từng ngày).</p></section>
+<section id="lunarrs"><h2>lunar.rs</h2>
+<p>Thuật toán Hồ Ngọc Đức (UTC+7). <code>convert_solar_to_lunar(day, month, year)</code> trả <code>LunarDate</code> (ngày, tháng, năm, nhuận, can chi của năm) hoặc <code>LunarError</code> khi ngày dương không hợp lệ. Hàm nội bộ: <code>jd_from_date</code>, <code>new_moon</code>, <code>sun_longitude</code>, <code>get_lunar_month_11</code>, <code>get_leap_month_offset</code>, <code>get_year_can_chi</code>. Test: Tết 2024, 2025, tháng nhuận 2023 và 2025, can chi, ngày không hợp lệ.</p></section>
+<section id="almanacrs"><h2>almanac.rs</h2>
+<table><thead><tr><th>Tên</th><th>Ví dụ</th></tr></thead><tbody><tr><td><code>lunar_month_name(m)</code></td><td><code>1</code> → "Giêng", <code>12</code> → "Chạp"</td></tr><tr><td><code>lunar_full(l)</code></td><td>"Mùng 5 tháng 11", "Rằm tháng Giêng", "23 tháng Chạp", "… tháng 4 nhuận"</td></tr><tr><td><code>lunar_tag(l)</code></td><td>"Tết Nguyên Đán", "Tết Trung Thu", "Ngày Sóc • Đầu tháng", … hoặc rỗng</td></tr></tbody></table></section>
+<section id="daters"><h2>date.rs</h2>
+<p><code>SolarDate</code> (thứ, ngày, tháng, năm), <code>get_solar_date_from_naive_date</code>, <code>get_current_solar_date</code>.</p></section>
+<section id="photosrs-slidesrs"><h2>photos.rs, slides.rs</h2>
+<p>Xem <a href="anh-va-cache.html">Ảnh và cache</a>.</p></section>
+<section id="demors"><h2>demo.rs</h2>
+<p><code>events()</code>: sự kiện mẫu cách hôm nay 0, 3, 9… ngày (số lượng theo <code>TOMTOM_DEMO_EVENTS</code>). <code>photos(dir)</code>: tạo vài ảnh màu chuyển sắc nếu thư mục chưa có.</p></section>
+<section id="snapshotrs"><h2>snapshot.rs</h2>
+<p><code>run(cfg)</code>: dùng <code>MinimalSoftwareWindow</code> (không cần màn hình) để vẽ một khung 1920×1080 ra PNG. Lấy dữ liệu từ demo hoặc từ Worker. <code>--bench</code> vẽ lại toàn khung 30 lần và in thời gian trung bình.</p></section>
+<section id="chạy-test"><h2>Chạy test</h2>
+<pre><code>cargo test --release</code></pre>
+<p>22 test: âm lịch, nhãn ngày, lần diễn ra tiếp theo, cấu hình.</p></section>
+</main>
+</div>
+</body>
+</html>

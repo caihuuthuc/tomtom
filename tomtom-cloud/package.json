@@ -1,0 +1,18 @@
+{
+  "name": "tomtom-cloud",
+  "private": true,
+  "description": "Smart Calendar - trang quản trị và API trên Cloudflare Workers (D1 + R2)",
+  "type": "module",
+  "scripts": {
+    "dev": "wrangler dev",
+    "db:init:local": "wrangler d1 execute tomtom --local --file schema.sql",
+    "db:init:remote": "wrangler d1 execute tomtom --remote --file schema.sql",
+    "deploy": "wrangler deploy",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^5.20261210.1",
+    "typescript": "^7.0.2",
+    "wrangler": "^4.173.1"
+  }
+}

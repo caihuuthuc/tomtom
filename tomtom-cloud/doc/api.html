@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>API và đường dẫn · tomtom-cloud</title>
+<style>
+:root{--bg:#F2EFE9;--card:#FFFFFF;--subtle:#F4F1EA;--border:rgba(46,90,76,.14);
+--text:#1B2420;--text2:#53615B;--muted:#828E89;--accent:#2E5A4C;--soft:rgba(46,90,76,.09)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.6 Inter,system-ui,-apple-system,"Segoe UI",sans-serif}
+.layout{max-width:1180px;margin:0 auto;padding:32px 20px 80px;display:grid;grid-template-columns:220px 1fr;gap:28px;align-items:start}
+nav{position:sticky;top:20px;font-size:14px}
+nav .proj{display:block;font-weight:700;color:var(--text);text-decoration:none;margin:0 0 10px;font-size:15px}
+nav a{display:block;color:var(--text2);text-decoration:none;padding:6px 10px;border-radius:10px}
+nav a:hover{background:var(--soft);color:var(--accent)}
+nav a.cur{background:var(--soft);color:var(--accent);font-weight:600}
+nav .other{margin-top:14px;padding-top:12px;border-top:1px solid var(--border)}
+main{min-width:0}
+header{margin-bottom:20px}
+h1{font-size:32px;line-height:1.2;margin:4px 0 10px}
+header p{color:var(--text2);font-size:17px;margin:6px 0}
+section{background:var(--card);border:1px solid var(--border);border-radius:20px;padding:22px 26px;margin-top:16px}
+h2{font-size:21px;margin:0 0 10px}
+h3{font-size:17px;margin:18px 0 6px}
+p{margin:8px 0}
+a{color:var(--accent)}
+code{font-family:"Cascadia Code",Consolas,monospace;font-size:.88em;background:var(--subtle);border-radius:6px;padding:1px 5px}
+pre{background:#1E2723;color:#E6EDE9;border-radius:14px;padding:16px 18px;overflow-x:auto;font-size:13.5px;line-height:1.55}
+pre code{background:none;padding:0;color:inherit;font-size:inherit}
+table{width:100%;border-collapse:collapse;margin:10px 0;font-size:15px}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--border);vertical-align:top}
+th{color:var(--text2);font-weight:600;font-size:13.5px;background:var(--subtle)}
+td code{white-space:nowrap}
+figure{margin:14px 0}figure img{display:block;max-width:100%;height:auto;border:1px solid var(--border);border-radius:14px}
+figcaption{color:var(--muted);font-size:13.5px;margin-top:6px}
+ul,ol{margin:8px 0;padding-left:22px}li{margin:4px 0}
+@media(max-width:820px){.layout{grid-template-columns:1fr}nav{position:static}}
+</style>
+</head>
+<body>
+<div class="layout">
+<nav><a class="proj" href="index.html">tomtom-cloud</a><a href="index.html">Mục lục</a><a href="api.html" class=cur>API và đường dẫn</a><a href="bao-mat.html">Bảo mật và kiểm tra dữ liệu</a><a href="du-lieu.html">Dữ liệu</a><a href="kien-truc.html">Kiến trúc</a><a href="ma-nguon.html">Mã nguồn</a><a href="su-kien-am-lich.html">Sự kiện và âm lịch</a>
+<div class="other"><a href="../../tomtom-slint/doc/index.html">Tài liệu tomtom-slint</a><a href="../../docs/lap-lai-va-am-lich.html">Lặp lại và âm lịch</a></div></nav>
+<main>
+<header><h1>API và đường dẫn</h1>
+<p>Mọi đường dẫn do [<code>src/index.ts</code>](../src/index.ts) chia làm hai nhóm: <code>/api/*</code> cho màn hình lịch, còn lại cho trang quản trị.</p></header>
+
+<section id="api-cho-màn-hình-lịch-srcapits"><h2>API cho màn hình lịch (<code>src/api.ts</code>)</h2>
+<p>Cần header <code>Authorization: Bearer &lt;DEVICE_TOKEN&gt;</code>. Sai hoặc thiếu → <code>401 {&quot;error&quot;:&quot;unauthorized&quot;}</code>. Chỉ nhận <code>GET</code> (khác → <code>405</code>). Mọi phản hồi có <code>cache-control: no-store</code>.</p>
+<h3 id="get-apiversion"><code>GET /api/version</code></h3>
+<pre><code>{ &quot;version&quot;: 24 }</code></pre>
+<p>Số tăng mỗi khi sự kiện hoặc ảnh thay đổi. Pi gọi định kỳ, khác lần trước thì mới gọi <code>/api/state</code>.</p>
+<h3 id="get-apistate"><code>GET /api/state</code></h3>
+<pre><code>{
+  &quot;version&quot;: 24,
+  &quot;events&quot;: [
+    { &quot;id&quot;: 2, &quot;description&quot;: &quot;Sinh nhật mẹ&quot;, &quot;date&quot;: &quot;1965-12-13&quot;,
+      &quot;lunar_day&quot;: null, &quot;lunar_month&quot;: null, &quot;lunar_year&quot;: null, &quot;is_recurring&quot;: true },
+    { &quot;id&quot;: 3, &quot;description&quot;: &quot;Giỗ ông nội&quot;, &quot;date&quot;: null,
+      &quot;lunar_day&quot;: 8, &quot;lunar_month&quot;: 11, &quot;lunar_year&quot;: null, &quot;is_recurring&quot;: true }
+  ],
+  &quot;photos&quot;: [ { &quot;id&quot;: 7, &quot;rev&quot;: &quot;2026-12-13 13:40:02|d&quot; } ]
+}</code></pre>
+<ul><li><code>events</code>: tất cả sự kiện, kể cả đã qua. Pi tự tính lần diễn ra tiếp theo và lọc trong 1 tháng tới.</li><li><code>photos</code>: chỉ ảnh đang bật. <code>rev</code> = <code>updated_at</code> + <code>d</code> (có bản hiển thị) hoặc <code>o</code> (chỉ có ảnh gốc). <code>rev</code> đổi thì Pi tải lại ảnh đó.</li></ul>
+<h3 id="get-apiphotosid"><code>GET /api/photos/:id</code></h3>
+<p>Trả bytes ảnh: bản hiển thị JPEG ~1600px nếu có, không thì ảnh gốc (kèm đúng <code>content-type</code>). Ảnh không tồn tại hoặc đang tắt → <code>404</code>.</p></section>
+<section id="trang-quản-trị-srcadmints"><h2>Trang quản trị (<code>src/admin.ts</code>)</h2>
+<p>Cần JWT hợp lệ của Cloudflare Access (khi chạy local: <code>DEV_SKIP_ACCESS=1</code>, chỉ trên <code>localhost</code>/<code>127.0.0.1</code>). Thiếu → <code>403</code>. Mọi <code>POST</code>/<code>PUT</code> còn phải có header <code>Origin</code> trùng địa chỉ trang, nếu không → <code>403</code>.</p>
+<table><thead><tr><th>Phương thức</th><th>Đường dẫn</th><th>Việc làm</th><th>Kết quả</th></tr></thead><tbody><tr><td>GET</td><td><code>/</code></td><td>Trang chính: form thêm sự kiện, danh sách sự kiện, ảnh</td><td>HTML</td></tr><tr><td>GET</td><td><code>/convert?date=YYYY-MM-DD</code></td><td>Đổi ngày dương sang âm (cho form)</td><td><code>{lunar:{day,month,year,leap}, text}</code></td></tr><tr><td>GET</td><td><code>/convert?lday=&amp;lmonth=&amp;lyear=[&amp;recurring=1]</code></td><td>Đổi ngày âm sang dương; <code>recurring=1</code> thì lấy lần tới từ hôm nay</td><td><code>{date, text}</code></td></tr><tr><td>POST</td><td><code>/events</code></td><td>Thêm sự kiện (form)</td><td><code>303 → /</code>, lỗi thì trang chính kèm thông báo</td></tr><tr><td>GET</td><td><code>/events/:id</code></td><td>Trang sửa sự kiện</td><td>HTML, <code>404</code> nếu không có</td></tr><tr><td>POST</td><td><code>/events/:id</code></td><td>Lưu sự kiện</td><td>như thêm</td></tr><tr><td>POST</td><td><code>/events/:id/delete</code></td><td>Xoá sự kiện</td><td><code>303 → /</code></td></tr><tr><td>POST</td><td><code>/photos/new</code></td><td>Tạo bản ghi ảnh, JSON <code>{name, type, size}</code></td><td><code>{id}</code></td></tr><tr><td>PUT</td><td><code>/photos/:id/original</code></td><td>Tải ảnh gốc (thân request là file)</td><td><code>204</code></td></tr><tr><td>PUT</td><td><code>/photos/:id/display</code></td><td>Tải bản hiển thị JPEG</td><td><code>204</code></td></tr><tr><td>PUT</td><td><code>/photos/:id/thumb</code></td><td>Tải ảnh nhỏ JPEG</td><td><code>204</code></td></tr><tr><td>POST</td><td><code>/photos/:id/done</code></td><td>Hoàn tất, bật ảnh</td><td><code>204</code>; <code>422</code> nếu là HEIC/AVIF mà thiếu bản JPEG (ảnh bị xoá)</td></tr><tr><td>POST</td><td><code>/photos/:id/toggle</code></td><td>Bật/tắt trình chiếu</td><td><code>303 → /</code></td></tr><tr><td>POST</td><td><code>/photos/:id/delete</code></td><td>Xoá ảnh (R2 + D1)</td><td><code>303 → /</code></td></tr><tr><td>GET</td><td><code>/photos/:id/thumb</code></td><td>Ảnh nhỏ cho trang quản trị (thiếu thì dùng bản hiển thị, rồi ảnh gốc)</td><td>ảnh</td></tr><tr><td>GET</td><td><code>/photos/:id/view</code></td><td>Ảnh gốc</td><td>ảnh</td></tr></tbody></table>
+<p>Form sự kiện gửi các trường:</p>
+<table><thead><tr><th>Trường</th><th>Giá trị</th></tr></thead><tbody><tr><td><code>description</code></td><td>tên sự kiện</td></tr><tr><td><code>cal</code></td><td><code>solar</code> hoặc <code>lunar</code></td></tr><tr><td><code>date</code></td><td><code>YYYY-MM-DD</code> (khi <code>cal=solar</code>)</td></tr><tr><td><code>lday</code>, <code>lmonth</code></td><td>ngày 1–30, tháng 1–12 (khi <code>cal=lunar</code>)</td></tr><tr><td><code>is_recurring</code></td><td><code>on</code> khi tích "Lặp lại hằng năm", không gửi khi bỏ tích</td></tr></tbody></table>
+<p>Không có trường năm âm: máy chủ tự dùng năm âm hiện tại (sửa sự kiện cũ thì giữ năm cũ). Giá trị <code>lyear</code> gửi lên bị bỏ qua.</p>
+<p>Lỗi của các thao tác ảnh trả về chữ tiếng Việt (status <code>400</code>, <code>404</code>, <code>409</code>, <code>413</code>, <code>415</code>, <code>422</code>) để trang hiện thẳng cho người dùng. Danh sách quy tắc: <a href="bao-mat.html">Bảo mật và kiểm tra dữ liệu</a>.</p></section>
+</main>
+</div>
+</body>
+</html>

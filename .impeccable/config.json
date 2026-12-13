@@ -1,0 +1,26 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "overused-font",
+        "value": "inter",
+        "files": [
+          "docs/lap-lai-va-am-lich.html"
+        ],
+        "createdAt": "2026-12-13T13:01:38.945Z",
+        "reason": "Matches the tomtom app's own UI font (Inter) so the doc looks like the product"
+      },
+      {
+        "rule": "cream-palette",
+        "value": "*",
+        "files": [
+          "docs/lap-lai-va-am-lich.html"
+        ],
+        "createdAt": "2026-12-13T13:01:39.218Z",
+        "reason": "Uses the tomtom app's own warm theme colors (#F2EFE9 surface, #2E5A4C accent) on purpose"
+      }
+    ]
+  }
+}

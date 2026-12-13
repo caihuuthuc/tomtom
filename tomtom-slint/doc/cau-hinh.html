@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cấu hình · tomtom-slint</title>
+<style>
+:root{--bg:#F2EFE9;--card:#FFFFFF;--subtle:#F4F1EA;--border:rgba(46,90,76,.14);
+--text:#1B2420;--text2:#53615B;--muted:#828E89;--accent:#2E5A4C;--soft:rgba(46,90,76,.09)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.6 Inter,system-ui,-apple-system,"Segoe UI",sans-serif}
+.layout{max-width:1180px;margin:0 auto;padding:32px 20px 80px;display:grid;grid-template-columns:220px 1fr;gap:28px;align-items:start}
+nav{position:sticky;top:20px;font-size:14px}
+nav .proj{display:block;font-weight:700;color:var(--text);text-decoration:none;margin:0 0 10px;font-size:15px}
+nav a{display:block;color:var(--text2);text-decoration:none;padding:6px 10px;border-radius:10px}
+nav a:hover{background:var(--soft);color:var(--accent)}
+nav a.cur{background:var(--soft);color:var(--accent);font-weight:600}
+nav .other{margin-top:14px;padding-top:12px;border-top:1px solid var(--border)}
+main{min-width:0}
+header{margin-bottom:20px}
+h1{font-size:32px;line-height:1.2;margin:4px 0 10px}
+header p{color:var(--text2);font-size:17px;margin:6px 0}
+section{background:var(--card);border:1px solid var(--border);border-radius:20px;padding:22px 26px;margin-top:16px}
+h2{font-size:21px;margin:0 0 10px}
+h3{font-size:17px;margin:18px 0 6px}
+p{margin:8px 0}
+a{color:var(--accent)}
+code{font-family:"Cascadia Code",Consolas,monospace;font-size:.88em;background:var(--subtle);border-radius:6px;padding:1px 5px}
+pre{background:#1E2723;color:#E6EDE9;border-radius:14px;padding:16px 18px;overflow-x:auto;font-size:13.5px;line-height:1.55}
+pre code{background:none;padding:0;color:inherit;font-size:inherit}
+table{width:100%;border-collapse:collapse;margin:10px 0;font-size:15px}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--border);vertical-align:top}
+th{color:var(--text2);font-weight:600;font-size:13.5px;background:var(--subtle)}
+td code{white-space:nowrap}
+figure{margin:14px 0}figure img{display:block;max-width:100%;height:auto;border:1px solid var(--border);border-radius:14px}
+figcaption{color:var(--muted);font-size:13.5px;margin-top:6px}
+ul,ol{margin:8px 0;padding-left:22px}li{margin:4px 0}
+@media(max-width:820px){.layout{grid-template-columns:1fr}nav{position:static}}
+</style>
+</head>
+<body>
+<div class="layout">
+<nav><a class="proj" href="index.html">tomtom-slint</a><a href="index.html">Mục lục</a><a href="anh-va-cache.html">Ảnh và cache</a><a href="cau-hinh.html" class=cur>Cấu hình</a><a href="giao-dien.html">Giao diện</a><a href="kien-truc.html">Kiến trúc</a><a href="ma-nguon.html">Mã nguồn</a><a href="trien-khai.html">Cài lên Pi</a>
+<div class="other"><a href="../../tomtom-cloud/doc/index.html">Tài liệu tomtom-cloud</a><a href="../../docs/lap-lai-va-am-lich.html">Lặp lại và âm lịch</a></div></nav>
+<main>
+<header><h1>Cấu hình</h1>
+<p>Mã: <code>src/config.rs</code>. App đọc file <code>.env</code> trong thư mục đang chạy (<code>dotenvy</code>), rồi biến môi trường.</p></header>
+
+<section id="tham-số-dòng-lệnh"><h2>Tham số dòng lệnh</h2>
+<table><thead><tr><th>Tham số</th><th>Ý nghĩa</th></tr></thead><tbody><tr><td><code>--demo</code></td><td>Dữ liệu mẫu, không cần máy chủ</td></tr><tr><td><code>--snapshot &lt;file.png&gt;</code></td><td>Vẽ một khung hình ra PNG rồi thoát</td></tr><tr><td><code>--bench</code></td><td>Kèm <code>--snapshot</code>: đo thời gian vẽ toàn khung</td></tr></tbody></table>
+<p>Tham số khác bị báo lỗi.</p></section>
+<section id="biến-môi-trường"><h2>Biến môi trường</h2>
+<table><thead><tr><th>Biến</th><th>Mặc định</th><th>Cho phép</th></tr></thead><tbody><tr><td><code>TOMTOM_API_URL</code></td><td>bắt buộc, trừ <code>--demo</code></td><td><code>https://…</code>; <code>http://</code> chỉ cho <code>localhost</code>, <code>127.0.0.1</code>, <code>[::1]</code>, <code>*.localhost</code>. Không có user/mật khẩu, <code>?query</code>, <code>#fragment</code></td></tr><tr><td><code>TOMTOM_DEVICE_TOKEN</code></td><td>bắt buộc, trừ <code>--demo</code></td><td>16–512 ký tự ASCII in được, không khoảng trắng. Phải giống <code>DEVICE_TOKEN</code> của Worker</td></tr><tr><td><code>TOMTOM_POLL_SECONDS</code></td><td>30</td><td>5–3600</td></tr><tr><td><code>TOMTOM_SLIDE_SECONDS</code></td><td>5</td><td>1–3600</td></tr><tr><td><code>TOMTOM_FADE_MS</code></td><td>1500</td><td>0–10000 (0 = chuyển ảnh thẳng)</td></tr><tr><td><code>TOMTOM_CACHE_DIR</code></td><td><code>~/.cache/tomtom/photos</code></td><td>Đường dẫn tuyệt đối</td></tr><tr><td><code>TOMTOM_FULLSCREEN</code></td><td>0</td><td><code>0</code> hoặc <code>1</code> (bản desktop)</td></tr><tr><td><code>TOMTOM_THEME</code></td><td>warm</td><td><code>warm</code> (xanh rêu) hoặc <code>heritage</code> (đỏ son)</td></tr><tr><td><code>TOMTOM_PHOTO_FIT</code></td><td>cover</td><td><code>cover</code> (phủ kín khung, cắt mép) hoặc <code>contain</code> (hiện trọn ảnh)</td></tr><tr><td><code>TOMTOM_DEMO_EVENTS</code></td><td>6</td><td>Số sự kiện mẫu khi <code>--demo</code></td></tr></tbody></table>
+<p>Biến đặt nhưng để trống được coi như không đặt.</p></section>
+<section id="khi-cấu-hình-sai"><h2>Khi cấu hình sai</h2>
+<p><code>Config::load()</code> kiểm <b>tất cả</b> rồi trả về toàn bộ lỗi một lần, để sửa một lượt. App in ra rồi thoát với mã <code>2</code> (systemd khởi động lại sau 5 giây; lỗi xem bằng <code>journalctl -u tomtom</code>):</p>
+<pre><code>Cấu hình không hợp lệ:
+  - TOMTOM_API_URL: phải dùng https:// (http:// chỉ dùng cho máy local)
+  - TOMTOM_POLL_SECONDS=&quot;2&quot;: phải là số nguyên từ 5 đến 3600 giây
+  - TOMTOM_THEME=&quot;dark&quot;: chỉ nhận warm | heritage</code></pre>
+<p>Lỗi không bao giờ in giá trị của <code>TOMTOM_DEVICE_TOKEN</code>.</p></section>
+<section id="cấu-trúc-mã"><h2>Cấu trúc mã</h2>
+<ul><li><code>trait Env</code> + <code>ProcessEnv</code>: lấy biến môi trường; test dùng bản giả để không đụng môi trường thật.</li><li><code>Checker</code>: gom lỗi; <code>number(key, default, min, max, unit)</code> và <code>choice(key, allowed, default)</code>.</li><li><code>check_api_url</code>, <code>check_token</code>: kiểm hai giá trị quan trọng nhất.</li><li><code>Config::from(args, env)</code>: hàm thuần để test; <code>Config::load()</code> gọi nó với tham số và môi trường thật.</li></ul>
+<p>Test (<code>cargo test</code>): <code>valid_config</code>, <code>rejects_bad_url</code>, <code>rejects_bad_token</code>, <code>reports_every_error</code>.</p></section>
+<section id="chạy-với-worker-trên-máy"><h2>Chạy với Worker trên máy</h2>
+<p>File <code>.env</code> trong <code>tomtom-slint/</code>:</p>
+<pre><code>TOMTOM_API_URL=http://127.0.0.1:8787
+TOMTOM_DEVICE_TOKEN=&lt;giống DEVICE_TOKEN trong tomtom-cloud/.dev.vars&gt;
+TOMTOM_POLL_SECONDS=5</code></pre>
+<p>File <code>.env</code> không được commit (<code>*.env</code> trong <code>.gitignore</code>).</p></section>
+</main>
+</div>
+</body>
+</html>
