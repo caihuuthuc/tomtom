@@ -6,6 +6,13 @@ import { AdminUser, Env } from "./auth";
 import { allEvents, allPhotos, EventRow, getEvent, getPhoto, photoKey, PhotoRow } from "./db";
 import { findLunar, lunarToSolar, nextOccurrence, solarToLunar } from "./lunar";
 import { EventInput, isoDate, LIMITS, parseEvent, parsePhotoMeta, PI_READABLE_TYPES, sniffImage, strictInt, typeMatches } from "./validate";
+// CSS và script của trang, nhúng vào HTML dưới dạng chữ (xem [[rules]] trong wrangler.toml).
+import STYLE from "./assets/admin.css";
+// Hiện ô chọn của loại lịch đang chọn và ngày quy đổi sang lịch kia.
+// Đổi loại lịch thì ô mới được điền sẵn ngày tương ứng với ngày vừa chọn.
+import FORM_SCRIPT from "./assets/event-form.js";
+// Tải ảnh: tạo phiên -> PUT ảnh gốc -> PUT bản hiển thị + ảnh nhỏ (nếu trình duyệt giải mã được) -> hoàn tất.
+import UPLOAD_SCRIPT from "./assets/photo-upload.js";
 
 
 const esc = (s: unknown) =>
@@ -43,52 +50,6 @@ function daysFromToday(iso: string): number {
 }
 
 // ---------------------------------------------------------------- giao diện
-
-const STYLE = `
-:root{--bg:#F2EFE9;--surface:#FAF8F5;--card:#fff;--subtle:#F4F1EA;--border:rgba(46,90,76,.14);
---text:#1B2420;--text2:#53615B;--muted:#828E89;--accent:#2E5A4C;--soft:rgba(46,90,76,.1);--danger:#A8382B}
-*{box-sizing:border-box}
-/* Luôn chừa chỗ thanh cuộn: trang dài và trang ngắn không bị lệch nhau khi chuyển tab */
-html{scrollbar-gutter:stable}
-body{margin:0;background:var(--bg);color:var(--text);
-font:16px/1.45 Inter,system-ui,-apple-system,"Segoe UI",sans-serif}
-main{max-width:880px;margin:0 auto;padding:16px}
-header{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:8px 4px 16px}
-h1{font-size:22px;margin:0}h2{font-size:18px;margin:0 0 12px}.who{color:var(--muted);font-size:13px}
-section{background:var(--card);border:1px solid var(--border);border-radius:20px;padding:18px;margin-bottom:16px}
-form.row{display:grid;grid-template-columns:1fr 160px;gap:10px}
-input[type=text],input[type=date]{width:100%;padding:11px 12px;border:1px solid var(--border);border-radius:12px;
-font:inherit;background:var(--surface);color:var(--text)}
-label.chk{display:inline-flex;gap:6px;align-items:center;color:var(--text2);font-size:14px;margin-right:14px}
-.btn{display:inline-block;border:0;border-radius:12px;padding:10px 16px;font:inherit;font-weight:600;cursor:pointer;
-background:var(--accent);color:#fff;text-decoration:none}
-.btn.ghost{background:var(--soft);color:var(--accent)}.btn.danger{background:transparent;color:var(--danger);padding:8px 10px}
-.btn.small{padding:7px 12px;font-size:14px}
-.actions{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:10px}
-ul.events{list-style:none;margin:12px 0 0;padding:0}
-ul.events li{display:flex;align-items:center;gap:12px;padding:10px 4px;border-top:1px solid var(--border)}
-ul.events li.past{opacity:.5}
-.badge{min-width:86px;font-weight:700;color:var(--accent);font-size:14px}
-.ev{flex:1;min-width:0}.ev b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.ev span{color:var(--muted);font-size:13px}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px;margin-top:12px}
-.ph{border:1px solid var(--border);border-radius:14px;overflow:hidden;background:var(--subtle)}
-.ph img{display:block;width:100%;aspect-ratio:3/4;object-fit:cover;background:#e8e3d8}
-.ph.off img{opacity:.35}.ph .meta{padding:8px;font-size:12px;color:var(--text2)}
-.ph form{display:inline}.ph .acts{display:flex;justify-content:space-between;padding:0 6px 6px}
-#progress{color:var(--text2);font-size:14px;margin-top:8px;white-space:pre-line}
-.empty{color:var(--muted);padding:8px 4px}
-.cal{display:flex;gap:16px;align-items:center;flex-wrap:wrap;margin-top:12px}
-.pick{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:10px}.pick input[type=date]{width:auto}
-.conv{margin:8px 2px 0;color:var(--accent);font-size:14px;font-weight:600;min-height:20px}
-select,input[type=number]{padding:10px;border:1px solid var(--border);border-radius:12px;font:inherit;background:var(--surface);color:var(--text)}
-input[type=number]{width:96px}
-.tabs{display:flex;gap:8px;margin:0 0 16px}
-.tabs a{padding:9px 18px;border-radius:999px;text-decoration:none;font-weight:600;color:var(--accent);background:var(--soft)}
-.tabs a.cur{background:var(--accent);color:#fff}
-.err{background:#FBEAE8;color:var(--danger);border-radius:12px;padding:10px 14px;margin-bottom:16px}
-@media(max-width:560px){form.row{grid-template-columns:1fr}}
-`;
 
 type Tab = "events" | "photos";
 
@@ -146,46 +107,6 @@ function eventForm(action: string, e?: EventRow, submit = "Thêm") {
   </div>
 </form>`;
 }
-
-// Hiện ô chọn của loại lịch đang chọn và ngày quy đổi sang lịch kia.
-// Đổi loại lịch thì ô mới được điền sẵn ngày tương ứng với ngày vừa chọn.
-const FORM_SCRIPT = `
-for (const f of document.querySelectorAll('form.evform')) {
-  const q = (s) => f.querySelector(s);
-  const conv = q('.conv');
-  let last = null, seq = 0;
-  const isLunar = () => q('input[name=cal]:checked').value === 'lunar';
-  async function update() {
-    const lunar = isLunar(), rec = q('input[name=is_recurring]').checked;
-    q('.solar-in').style.display = lunar ? 'none' : '';
-    q('.lunar-in').style.display = lunar ? '' : 'none';
-    q('.lyear').style.display = rec ? 'none' : '';
-    const params = lunar
-      ? { lday: q('[name=lday]').value, lmonth: q('[name=lmonth]').value, lyear: f.dataset.lyear, recurring: rec ? '1' : '' }
-      : { date: q('[name=date]').value };
-    const my = ++seq;
-    try {
-      const r = await fetch('/convert?' + new URLSearchParams(params));
-      const j = await r.json();
-      if (my !== seq) return;
-      last = r.ok ? j : null;
-      conv.textContent = r.ok ? j.text : (j.error || '');
-    } catch (err) { if (my === seq) { last = null; conv.textContent = ''; } }
-  }
-  for (const radio of f.querySelectorAll('input[name=cal]')) {
-    radio.addEventListener('change', () => {
-      if (last && isLunar() && last.lunar && !last.lunar.leap) {
-        q('[name=lday]').value = last.lunar.day; q('[name=lmonth]').value = last.lunar.month;
-      } else if (last && !isLunar() && last.date) {
-        q('[name=date]').value = last.date;
-      }
-      update();
-    });
-  }
-  for (const el of f.querySelectorAll('[name=date],[name=lday],[name=lmonth],[name=is_recurring]')) el.addEventListener('change', update);
-  update();
-}
-`;
 
 /** Mô tả ngày của sự kiện cho danh sách. */
 function describeDate(e: EventRow, next: string | null): string {
@@ -246,48 +167,6 @@ async function photosPage(env: Env, user: AdminUser): Promise<Response> {
 </section>`;
   return page("Ảnh · Lịch thông minh", user, body, UPLOAD_SCRIPT, "photos");
 }
-
-// Tải ảnh: tạo phiên -> PUT ảnh gốc -> PUT bản hiển thị + ảnh nhỏ (nếu trình duyệt giải mã được) -> hoàn tất.
-const UPLOAD_SCRIPT = `
-const $p = document.getElementById('progress');
-async function jpeg(file, maxSide, quality) {
-  const bmp = await createImageBitmap(file, { imageOrientation: 'from-image' });
-  const s = Math.min(1, maxSide / Math.max(bmp.width, bmp.height));
-  const c = document.createElement('canvas');
-  c.width = Math.round(bmp.width * s); c.height = Math.round(bmp.height * s);
-  c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height);
-  bmp.close && bmp.close();
-  return await new Promise((ok, err) => c.toBlob(b => b ? ok(b) : err(new Error('toBlob')), 'image/jpeg', quality));
-}
-async function call(method, url, body, type) {
-  const r = await fetch(url, { method, body, headers: type ? { 'content-type': type } : {} });
-  if (!r.ok) throw new Error(await r.text() || ('Lỗi ' + r.status));
-  return r;
-}
-document.getElementById('files').addEventListener('change', async (ev) => {
-  const files = [...ev.target.files];
-  const types = ['image/jpeg','image/png','image/webp','image/gif','image/bmp','image/heic','image/heif','image/avif'];
-  let done = 0, failed = 0; const errors = [];
-  for (const f of files) {
-    $p.textContent = 'Đang tải ' + (done + failed + 1) + '/' + files.length + ': ' + f.name;
-    if (!types.includes(f.type)) { failed++; errors.push(f.name + ': không phải ảnh được hỗ trợ'); continue; }
-    if (f.size > 50 * 1024 * 1024) { failed++; errors.push(f.name + ': lớn hơn 50 MB'); continue; }
-    try {
-      const meta = { name: f.name, type: f.type || 'application/octet-stream', size: f.size };
-      const { id } = await (await call('POST', '/photos/new', JSON.stringify(meta), 'application/json')).json();
-      await call('PUT', '/photos/' + id + '/original', f, meta.type);
-      try {
-        await call('PUT', '/photos/' + id + '/display', await jpeg(f, 1600, 0.86), 'image/jpeg');
-        await call('PUT', '/photos/' + id + '/thumb', await jpeg(f, 480, 0.8), 'image/jpeg');
-      } catch (e) { console.warn('Không tạo được bản thu nhỏ, màn hình sẽ dùng ảnh gốc', e); }
-      await call('POST', '/photos/' + id + '/done');
-      done++;
-    } catch (e) { failed++; errors.push(f.name + ': ' + e.message); }
-  }
-  $p.textContent = 'Xong: ' + done + ' ảnh' + (failed ? ', lỗi ' + failed + ' ảnh:\\n' + errors.join('\\n') : '.');
-  if (!failed) setTimeout(() => location.reload(), 600);
-});
-`;
 
 async function editEventPage(env: Env, user: AdminUser, id: number): Promise<Response> {
   const e = await getEvent(env.DB, id);

@@ -1,4 +1,4 @@
-// Lấy dữ liệu từ Cloudflare Worker (tomtom-cloud) thay cho PostgreSQL.
+// Lấy dữ liệu từ Cloudflare Worker (tomtom-cloud).
 //
 // Pi hỏi /api/version mỗi TOMTOM_POLL_SECONDS giây (mặc định 30). Khi số phiên bản đổi
 // (có người thêm/sửa/xoá trên trang quản trị) thì tải /api/state và đồng bộ ảnh.
