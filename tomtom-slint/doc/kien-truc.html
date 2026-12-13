@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kiến trúc · tomtom-slint</title>
+<style>
+:root{--bg:#F2EFE9;--card:#FFFFFF;--subtle:#F4F1EA;--border:rgba(46,90,76,.14);
+--text:#1B2420;--text2:#53615B;--muted:#828E89;--accent:#2E5A4C;--soft:rgba(46,90,76,.09)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.6 Inter,system-ui,-apple-system,"Segoe UI",sans-serif}
+.layout{max-width:1180px;margin:0 auto;padding:32px 20px 80px;display:grid;grid-template-columns:220px 1fr;gap:28px;align-items:start}
+nav{position:sticky;top:20px;font-size:14px}
+nav .proj{display:block;font-weight:700;color:var(--text);text-decoration:none;margin:0 0 10px;font-size:15px}
+nav a{display:block;color:var(--text2);text-decoration:none;padding:6px 10px;border-radius:10px}
+nav a:hover{background:var(--soft);color:var(--accent)}
+nav a.cur{background:var(--soft);color:var(--accent);font-weight:600}
+nav .other{margin-top:14px;padding-top:12px;border-top:1px solid var(--border)}
+main{min-width:0}
+header{margin-bottom:20px}
+h1{font-size:32px;line-height:1.2;margin:4px 0 10px}
+header p{color:var(--text2);font-size:17px;margin:6px 0}
+section{background:var(--card);border:1px solid var(--border);border-radius:20px;padding:22px 26px;margin-top:16px}
+h2{font-size:21px;margin:0 0 10px}
+h3{font-size:17px;margin:18px 0 6px}
+p{margin:8px 0}
+a{color:var(--accent)}
+code{font-family:"Cascadia Code",Consolas,monospace;font-size:.88em;background:var(--subtle);border-radius:6px;padding:1px 5px}
+pre{background:#1E2723;color:#E6EDE9;border-radius:14px;padding:16px 18px;overflow-x:auto;font-size:13.5px;line-height:1.55}
+pre code{background:none;padding:0;color:inherit;font-size:inherit}
+table{width:100%;border-collapse:collapse;margin:10px 0;font-size:15px}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--border);vertical-align:top}
+th{color:var(--text2);font-weight:600;font-size:13.5px;background:var(--subtle)}
+td code{white-space:nowrap}
+figure{margin:14px 0}figure img{display:block;max-width:100%;height:auto;border:1px solid var(--border);border-radius:14px}
+figcaption{color:var(--muted);font-size:13.5px;margin-top:6px}
+ul,ol{margin:8px 0;padding-left:22px}li{margin:4px 0}
+@media(max-width:820px){.layout{grid-template-columns:1fr}nav{position:static}}
+</style>
+</head>
+<body>
+<div class="layout">
+<nav><a class="proj" href="index.html">tomtom-slint</a><a href="index.html">Mục lục</a><a href="anh-va-cache.html">Ảnh và cache</a><a href="cau-hinh.html">Cấu hình</a><a href="giao-dien.html">Giao diện</a><a href="kien-truc.html" class=cur>Kiến trúc</a><a href="ma-nguon.html">Mã nguồn</a><a href="trien-khai.html">Cài lên Pi</a>
+<div class="other"><a href="../../tomtom-cloud/doc/index.html">Tài liệu tomtom-cloud</a><a href="../../docs/lap-lai-va-am-lich.html">Lặp lại và âm lịch</a></div></nav>
+<main>
+<header><h1>Kiến trúc</h1>
+</header>
+
+<section id="ba-chế-độ-chạy"><h2>Ba chế độ chạy</h2>
+<table><thead><tr><th>Lệnh</th><th>Dữ liệu</th><th>Dùng để</th></tr></thead><tbody><tr><td><code>tomtom-slint</code></td><td>Worker (<code>TOMTOM_API_URL</code>)</td><td>Chạy thật</td></tr><tr><td><code>tomtom-slint --demo</code></td><td>Sự kiện mẫu + ảnh màu tự tạo</td><td>Thử giao diện, không cần mạng</td></tr><tr><td><code>tomtom-slint --snapshot a.png [--demo] [--bench]</code></td><td>Như trên</td><td>Vẽ một khung hình ra PNG rồi thoát (xem giao diện qua SSH); <code>--bench</code> đo thời gian vẽ</td></tr></tbody></table>
+<p>Hai bản build (feature trong <code>Cargo.toml</code>):</p>
+<ul><li><code>desktop</code> (mặc định): cửa sổ thường qua winit, để phát triển trên PC.</li><li><code>kiosk</code>: vẽ thẳng ra màn hình qua DRM/KMS (<code>backend-linuxkms-noseat</code>), không cần X11/Wayland. Dùng trên Pi.</li></ul>
+<p>Cả hai hiện dùng <b>bộ vẽ CPU</b> của Slint (software renderer): nhẹ, không phụ thuộc GPU, và chỉ vẽ lại vùng thay đổi (ví dụ chỉ mấy chữ số đồng hồ mỗi giây). Khi làm phát video sẽ chuyển sang bộ vẽ OpenGL trên GPU của Pi 4 (xem TODO trong README gốc).</p></section>
+<section id="các-luồng"><h2>Các luồng</h2>
+<pre><code> thread giao diện (Slint event loop)
+   ├─ Timer 1 giây: đồng hồ; sang ngày mới → lịch âm/dương + tính lại &quot;còn N ngày&quot;
+   ├─ Timer TOMTOM_SLIDE_SECONDS: chuyển ảnh (slides::advance)
+   └─ nhận kết quả từ luồng nền qua upgrade_in_event_loop
+
+ tokio (2 worker thread)
+   ├─ Backend::run: vòng hỏi máy chủ
+   └─ spawn_blocking: giải mã ảnh (cache, trình chiếu)</code></pre>
+<p>Quy tắc: mọi thao tác với <code>AppWindow</code> chỉ chạy trên thread giao diện. Luồng nền gửi việc về bằng <code>slint::Weak::upgrade_in_event_loop</code>. Trạng thái trình chiếu (<code>slides.rs</code>) nằm trong <code>thread_local!</code>.</p></section>
+<section id="đồng-bộ-với-máy-chủ"><h2>Đồng bộ với máy chủ</h2>
+<p>Mã: <code>src/api.rs</code>.</p>
+<pre><code>Backend::run, lặp mỗi TOMTOM_POLL_SECONDS (mặc định 30 giây):
+  GET /api/version
+    lỗi mạng        → dòng trạng thái &quot;Mất kết nối máy chủ, đang thử lại…&quot;
+    giống lần trước → không làm gì
+    khác            → reload():
+                        GET /api/state
+                        tính danh sách sự kiện (occurrence.rs) → set_events
+                        danh sách ảnh (id, rev) đổi? → sync_photos → slides::set_paths</code></pre>
+<ul><li><code>sync_photos</code> tải những ảnh chưa có hoặc đã đổi <code>rev</code>, rồi xoá ảnh thừa khỏi cache (<code>prune_cache</code>). Ảnh tải lỗi thì bỏ qua lần này; lần đổi phiên bản sau sẽ thử lại.</li><li><code>State</code> cuối cùng được giữ trong bộ nhớ. Sang ngày mới, <code>refresh_events</code> tính lại "còn N ngày" từ dữ liệu này, không cần mạng.</li><li>Định dạng dữ liệu của các API: <a href="../../tomtom-cloud/doc/api.html">API và đường dẫn</a>.</li></ul></section>
+<section id="khi-mất-mạng"><h2>Khi mất mạng</h2>
+<ul><li>Lúc đang chạy: giữ sự kiện và ảnh đang có, hiện dòng trạng thái nhỏ, thử lại sau mỗi chu kỳ.</li><li>Lúc khởi động không có mạng: chưa có sự kiện; ảnh trong cache chỉ được dùng sau khi lấy được <code>/api/state</code> (để không chiếu ảnh đã bị xoá trên máy chủ).</li></ul></section>
+<section id="giờ-và-ngày"><h2>Giờ và ngày</h2>
+<p>Pi thường để múi giờ UTC, nên app không dùng giờ máy: <code>today()</code> và đồng hồ luôn tính theo <code>Asia/Ho_Chi_Minh</code> (<code>TZ</code> trong <code>main.rs</code>).</p></section>
+</main>
+</div>
+</body>
+</html>

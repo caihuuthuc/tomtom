@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ảnh và cache · tomtom-slint</title>
+<style>
+:root{--bg:#F2EFE9;--card:#FFFFFF;--subtle:#F4F1EA;--border:rgba(46,90,76,.14);
+--text:#1B2420;--text2:#53615B;--muted:#828E89;--accent:#2E5A4C;--soft:rgba(46,90,76,.09)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.6 Inter,system-ui,-apple-system,"Segoe UI",sans-serif}
+.layout{max-width:1180px;margin:0 auto;padding:32px 20px 80px;display:grid;grid-template-columns:220px 1fr;gap:28px;align-items:start}
+nav{position:sticky;top:20px;font-size:14px}
+nav .proj{display:block;font-weight:700;color:var(--text);text-decoration:none;margin:0 0 10px;font-size:15px}
+nav a{display:block;color:var(--text2);text-decoration:none;padding:6px 10px;border-radius:10px}
+nav a:hover{background:var(--soft);color:var(--accent)}
+nav a.cur{background:var(--soft);color:var(--accent);font-weight:600}
+nav .other{margin-top:14px;padding-top:12px;border-top:1px solid var(--border)}
+main{min-width:0}
+header{margin-bottom:20px}
+h1{font-size:32px;line-height:1.2;margin:4px 0 10px}
+header p{color:var(--text2);font-size:17px;margin:6px 0}
+section{background:var(--card);border:1px solid var(--border);border-radius:20px;padding:22px 26px;margin-top:16px}
+h2{font-size:21px;margin:0 0 10px}
+h3{font-size:17px;margin:18px 0 6px}
+p{margin:8px 0}
+a{color:var(--accent)}
+code{font-family:"Cascadia Code",Consolas,monospace;font-size:.88em;background:var(--subtle);border-radius:6px;padding:1px 5px}
+pre{background:#1E2723;color:#E6EDE9;border-radius:14px;padding:16px 18px;overflow-x:auto;font-size:13.5px;line-height:1.55}
+pre code{background:none;padding:0;color:inherit;font-size:inherit}
+table{width:100%;border-collapse:collapse;margin:10px 0;font-size:15px}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--border);vertical-align:top}
+th{color:var(--text2);font-weight:600;font-size:13.5px;background:var(--subtle)}
+td code{white-space:nowrap}
+figure{margin:14px 0}figure img{display:block;max-width:100%;height:auto;border:1px solid var(--border);border-radius:14px}
+figcaption{color:var(--muted);font-size:13.5px;margin-top:6px}
+ul,ol{margin:8px 0;padding-left:22px}li{margin:4px 0}
+@media(max-width:820px){.layout{grid-template-columns:1fr}nav{position:static}}
+</style>
+</head>
+<body>
+<div class="layout">
+<nav><a class="proj" href="index.html">tomtom-slint</a><a href="index.html">Mục lục</a><a href="anh-va-cache.html" class=cur>Ảnh và cache</a><a href="cau-hinh.html">Cấu hình</a><a href="giao-dien.html">Giao diện</a><a href="kien-truc.html">Kiến trúc</a><a href="ma-nguon.html">Mã nguồn</a><a href="trien-khai.html">Cài lên Pi</a>
+<div class="other"><a href="../../tomtom-cloud/doc/index.html">Tài liệu tomtom-cloud</a><a href="../../docs/lap-lai-va-am-lich.html">Lặp lại và âm lịch</a></div></nav>
+<main>
+<header><h1>Ảnh và cache</h1>
+<p>Một ảnh điện thoại 12 MP giải nén ra khoảng 36–48 MB. Pi 4 đủ RAM (từ 2 GB), nhưng giải mã ảnh lớn mỗi lần chuyển ảnh vẫn chậm và tốn điện, nên app thu nhỏ ảnh một lần khi cache và không giữ ảnh lớn trong bộ nhớ.</p></header>
+
+<section id="đường-đi-của-một-ảnh"><h2>Đường đi của một ảnh</h2>
+<pre><code>trình duyệt   → bản hiển thị JPEG ~1600px (tạo bằng canvas khi tải lên)
+Worker        → GET /api/photos/:id trả bản này (không có thì ảnh gốc)
+Pi            → tải (tối đa 60 MB), giải mã, xoay theo EXIF, thu nhỏ vừa 1340×1040,
+                lưu JPEG chất lượng 90 vào TOMTOM_CACHE_DIR/&lt;id&gt;.jpg
+trình chiếu   → mỗi lần chuyển ảnh đọc lại file cache (~4 MB khi giải nén)</code></pre>
+<p>1340×1040 là đúng kích thước khung ảnh trên màn 1920×1080 (1920 − 520 cột phải − 3×20 khoảng cách).</p></section>
+<section id="cache"><h2>Cache</h2>
+<p>Mã: <code>src/photos.rs</code>. Mỗi ảnh có hai file:</p>
+<table><thead><tr><th>File</th><th>Nội dung</th></tr></thead><tbody><tr><td><code>&lt;id&gt;.jpg</code></td><td>Ảnh đã thu nhỏ</td></tr><tr><td><code>&lt;id&gt;.cache</code></td><td>Chữ ký: <code>v&lt;CACHE_VERSION&gt;:&lt;MAX_W&gt;x&lt;MAX_H&gt;:&lt;rev&gt;</code></td></tr></tbody></table>
+<p><code>get_or_cache(cache_dir, id, rev, fetch)</code>:</p>
+<ul><li>chữ ký trùng và file ảnh còn → dùng luôn, không tải;</li><li>khác → gọi <code>fetch</code> tải ảnh, xử lý ở thread nền (<code>spawn_blocking</code>), ghi ra <code>&lt;id&gt;.tmp</code> rồi đổi tên (mất điện giữa chừng không để lại file hỏng).</li></ul>
+<p><code>rev</code> do máy chủ gửi, đổi khi ảnh đổi. Đổi cách xử lý ảnh trong mã thì tăng <code>CACHE_VERSION</code> để mọi ảnh được làm lại.</p>
+<p><code>prune_cache(cache_dir, keep)</code> xoá ảnh không còn trong danh sách đang bật. Chỉ xoá file có tên dạng <code>&lt;số&gt;.jpg</code>, <code>&lt;số&gt;.cache</code>, <code>&lt;số&gt;.tmp</code>, nên đặt nhầm <code>TOMTOM_CACHE_DIR</code> vào thư mục khác cũng không xoá file lạ.</p>
+<p>Loại ảnh Pi đọc được: JPEG, PNG, WebP, GIF, BMP. HEIC/AVIF luôn có bản JPEG do trình duyệt tạo (máy chủ bắt buộc).</p></section>
+<section id="trình-chiếu"><h2>Trình chiếu</h2>
+<p>Mã: <code>src/slides.rs</code>.</p>
+<ul><li>Giữ danh sách đường dẫn, không giữ ảnh. Trong RAM chỉ có 2 ảnh: đang hiện và ảnh trước (cho hiệu ứng mờ dần).</li><li><code>advance</code> (theo timer): giải mã ảnh kế ở thread nền. Đang giải mã dở thì bỏ qua nhịp đó.</li><li><code>generation</code>: tăng mỗi khi danh sách ảnh đổi; kết quả giải mã của danh sách cũ bị bỏ.</li><li><code>show_buffer</code>: đặt ảnh vào khung đang ẩn (<code>slide-a</code> hoặc <code>slide-b</code>) rồi đổi <code>show-a</code>; Slint tự làm hiệu ứng mờ dần trong <code>TOMTOM_FADE_MS</code>.</li><li>Danh sách rỗng → giao diện hiện "Thêm ảnh để trình chiếu".</li></ul></section>
+</main>
+</div>
+</body>
+</html>

@@ -1,0 +1,264 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sự kiện lặp lại và âm lịch — tomtom</title>
+<style>
+  :root {
+    --bg: #F2EFE9; --card: #FFFFFF; --subtle: #F4F1EA; --border: rgba(46, 90, 76, .14);
+    --text: #1B2420; --text2: #53615B; --muted: #828E89; --accent: #2E5A4C; --soft: rgba(46, 90, 76, .09);
+    --warn: #A8382B; --warn-soft: #FBEAE8;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text);
+    font: 16px/1.6 Inter, system-ui, -apple-system, "Segoe UI", sans-serif; }
+  main { max-width: 920px; margin: 0 auto; padding: 40px 20px 80px; }
+  header { margin-bottom: 28px; }
+  h1 { font-size: 34px; line-height: 1.2; margin: 6px 0 10px; }
+  .lead { color: var(--text2); font-size: 18px; margin: 0; }
+  section { background: var(--card); border: 1px solid var(--border); border-radius: 20px; padding: 24px 28px; margin-top: 18px; }
+  h2 { font-size: 22px; margin: 0 0 12px; display: flex; gap: 10px; align-items: baseline; }
+  h2 .n { color: var(--accent); font-size: 15px; font-weight: 700; background: var(--soft); border-radius: 999px; padding: 2px 10px; }
+  h3 { font-size: 17px; margin: 20px 0 8px; }
+  p { margin: 8px 0; }
+  code { font-family: "Cascadia Code", Consolas, monospace; font-size: .9em; background: var(--subtle); border-radius: 6px; padding: 1px 5px; }
+  pre { background: #1E2723; color: #E6EDE9; border-radius: 14px; padding: 16px 18px; overflow-x: auto; font-size: 13.5px; line-height: 1.55; }
+  pre code { background: none; padding: 0; color: inherit; }
+  pre .c { color: #8FA79C; }
+  table { width: 100%; border-collapse: collapse; margin: 10px 0; font-size: 15px; }
+  th, td { text-align: left; padding: 9px 10px; border-bottom: 1px solid var(--border); vertical-align: top; }
+  th { color: var(--text2); font-weight: 600; font-size: 13.5px; background: var(--subtle); }
+  td.ok { color: var(--accent); font-weight: 700; white-space: nowrap; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  .box { border: 1px solid var(--border); border-radius: 14px; padding: 14px 16px; background: var(--subtle); }
+  .box.bad { background: var(--warn-soft); border-color: rgba(168, 56, 43, .2); }
+  .box h3 { margin: 0 0 6px; font-size: 15px; }
+  .bad h3 { color: var(--warn); }
+  ul { margin: 8px 0; padding-left: 22px; }
+  li { margin: 4px 0; }
+  .flow { display: grid; gap: 10px; margin: 12px 0; }
+  .step { display: grid; grid-template-columns: 150px 1fr; gap: 14px; align-items: start; border: 1px solid var(--border); background: var(--subtle); border-radius: 12px; padding: 10px 14px; }
+  .step b { color: var(--accent); }
+  .files li code { background: none; padding: 0; font-weight: 600; color: var(--accent); }
+  .note { color: var(--text2); font-size: 14px; }
+  @media (max-width: 680px) { .grid2 { grid-template-columns: 1fr; } .step { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<main>
+
+<header>
+  <h1>tomtom: sự kiện lặp lại hằng năm và tính theo âm lịch</h1>
+  <p class="lead">Những gì đã thay đổi ở cơ sở dữ liệu, trang quản trị (tomtom-cloud) và màn hình trên Pi (tomtom-slint),
+    cách tính ngày, và đã kiểm tra những gì. Ngày tham chiếu trong các ví dụ: 13/12/2026 (Mùng 5 tháng 11 năm Bính Ngọ).</p>
+</header>
+
+<section>
+  <h2><span class="n">1</span>Tóm tắt</h2>
+  <ul>
+    <li>Mỗi sự kiện giờ là <b>ngày dương lịch</b> hoặc <b>ngày âm lịch</b>, và có thể <b>lặp lại hằng năm</b>.</li>
+    <li>Ngày âm được lưu thẳng (ngày, tháng, có thể kèm năm) thay vì suy ra từ một ngày dương.</li>
+    <li>Màn hình Pi và trang quản trị dùng cùng một cách tính “lần diễn ra tiếp theo”, viết hai lần: Rust (Pi) và TypeScript (Worker).</li>
+    <li>Bộ đổi âm lịch dùng thuật toán Hồ Ngọc Đức (múi giờ UTC+7), giống hệt bản Rust đã có sẵn.</li>
+    <li>Bỏ hẳn bản PostgreSQL; chỉ còn Cloudflare D1 + R2.</li>
+  </ul>
+</section>
+
+<section>
+  <h2><span class="n">2</span>Vì sao đổi cấu trúc bảng</h2>
+  <p>Cách làm đầu tiên giữ nguyên bảng cũ: lưu một ngày dương <code>date</code> và cờ <code>is_lunar</code>,
+    rồi suy ra ngày âm từ ngày dương đó. Cách này có hai lỗi:</p>
+  <div class="grid2">
+    <div class="box bad">
+      <h3>Mất ngày 30 âm</h3>
+      Giỗ “30 tháng Chạp” nhập vào năm tháng Chạp chỉ có 29 ngày sẽ bị lưu thành ngày dương của 29 Chạp.
+      Từ đó về sau màn hình luôn hiện 29, kể cả những năm tháng Chạp đủ 30 ngày.
+    </div>
+    <div class="box bad">
+      <h3>Mất thông tin tháng nhuận</h3>
+      Ngày dương lưu vào rơi vào tháng nhuận thì khi suy ngược ra, không còn phân biệt được tháng thường và tháng nhuận.
+    </div>
+  </div>
+  <p>Bản Tauri cũ chưa chạy thật nên không có dữ liệu phải chuyển. Vì vậy bảng được đổi để lưu đúng ý người nhập.</p>
+</section>
+
+<section>
+  <h2><span class="n">3</span>Cấu trúc bảng <code>events</code> mới</h2>
+  <p>File <code>tomtom-cloud/schema.sql</code> (D1 / SQLite):</p>
+<pre><code>CREATE TABLE IF NOT EXISTS events (
+    id           INTEGER PRIMARY KEY AUTOINCREMENT,
+    description  TEXT    NOT NULL DEFAULT '',
+    date         TEXT,                         <span class="c">-- ngày dương lịch, dạng YYYY-MM-DD</span>
+    lunar_day    INTEGER CHECK (lunar_day BETWEEN 1 AND 30),
+    lunar_month  INTEGER CHECK (lunar_month BETWEEN 1 AND 12),
+    lunar_year   INTEGER,                      <span class="c">-- năm âm lịch; NULL khi lặp lại hằng năm</span>
+    is_recurring INTEGER NOT NULL DEFAULT 0,   <span class="c">-- 1: lặp lại hằng năm</span>
+    created_at   TEXT    NOT NULL DEFAULT (datetime('now')),
+    updated_at   TEXT    NOT NULL DEFAULT (datetime('now')),
+    CHECK (
+        (date IS NOT NULL AND lunar_day IS NULL AND lunar_month IS NULL AND lunar_year IS NULL)
+        OR (date IS NULL AND lunar_day IS NOT NULL AND lunar_month IS NOT NULL
+            AND (is_recurring = 1 OR lunar_year IS NOT NULL))
+    )
+);</code></pre>
+  <p>Ràng buộc <code>CHECK</code> bảo đảm mỗi dòng là <b>đúng một</b> trong hai loại lịch,
+    và sự kiện âm lịch chỉ diễn ra một lần thì phải có năm. Cột <code>is_lunar</code> cũ đã bỏ
+    (sự kiện là âm lịch khi có <code>lunar_day</code>).</p>
+  <table>
+    <tr><th>Ví dụ</th><th>date</th><th>lunar_day / month / year</th><th>is_recurring</th></tr>
+    <tr><td>Sinh nhật bố 20/12</td><td><code>1962-12-20</code></td><td>—</td><td>1</td></tr>
+    <tr><td>Giỗ ông nội 8/11 âm</td><td>—</td><td>8 / 11 / NULL</td><td>1</td></tr>
+    <tr><td>Tất niên 23 tháng Chạp năm Bính Ngọ</td><td>—</td><td>23 / 12 / 2026</td><td>0</td></tr>
+    <tr><td>Họp lớp 28/12/2026</td><td><code>2026-12-28</code></td><td>—</td><td>0</td></tr>
+  </table>
+</section>
+
+<section>
+  <h2><span class="n">4</span>Cách tính “lần diễn ra tiếp theo”</h2>
+  <p>Hàm <code>next_occurrence</code> (Rust) và <code>nextOccurrence</code> (TypeScript) trả về ngày dương đầu tiên
+    <b>từ hôm nay trở đi</b>, hoặc không có gì nếu là sự kiện một lần đã qua.</p>
+  <div class="flow">
+    <div class="step"><b>Dương, một lần</b><span>Chính ngày <code>date</code>, nếu chưa qua.</span></div>
+    <div class="step"><b>Dương, hằng năm</b><span>Cùng ngày/tháng trong năm nay; đã qua thì năm sau.
+      29/2 vào năm không nhuận thì lấy 28/2.</span></div>
+    <div class="step"><b>Âm, một lần</b><span>Tìm ngày dương của <code>lunar_day/lunar_month</code> trong đúng năm âm
+      <code>lunar_year</code>; đã qua thì thôi.</span></div>
+    <div class="step"><b>Âm, hằng năm</b><span>Đi từng ngày từ hôm nay, đổi sang âm lịch, dừng ở ngày đầu tiên
+      khớp ngày/tháng âm.</span></div>
+  </div>
+
+  <h3>Đổi ngày âm ra ngày dương</h3>
+  <p>Bản Rust có sẵn hàm đổi <b>dương → âm</b> nhưng chưa có chiều ngược lại. Thay vì viết thêm thuật toán
+    <b>âm → dương</b> (phức tạp, dễ sai ở tháng nhuận), hàm <code>find_lunar</code> / <code>findLunar</code>
+    chỉ dùng chiều dương → âm và <b>nhảy theo tháng</b>:</p>
+  <ol>
+    <li>Đổi ngày đang xét sang âm lịch để biết đang ở tháng âm nào, suy ra mùng 1 của tháng đó.</li>
+    <li>Nếu đúng tháng cần tìm (tháng thường, đúng năm) thì ngày cần tìm = mùng 1 + (ngày − 1). Xong.</li>
+    <li>Nếu chưa, nhảy thẳng số tháng còn thiếu × 29,53 ngày, rơi vào khoảng mùng 2–3 của tháng đích, rồi lặp lại.
+      Có tháng nhuận xen giữa thì dừng sớm một tháng và vòng sau nhảy tiếp.</li>
+  </ol>
+  <table>
+    <tr><th></th><th>Dò từng ngày (bản đầu)</th><th>Nhảy theo tháng (hiện tại)</th></tr>
+    <tr><td>Số lần đổi dương → âm, ca xấu nhất</td><td>384</td><td>khoảng 3–5</td></tr>
+    <tr><td>Thời gian ca xấu nhất (Node.js trên PC)</td><td>3.540 µs</td><td>24 µs</td></tr>
+  </table>
+  <p>Bản đầu có thể làm trang quản trị vượt giới hạn khoảng 10 ms CPU mỗi request của gói miễn phí Workers khi có nhiều ngày giỗ;
+    bản hiện tại nhanh hơn khoảng 150 lần nên không còn lo chuyện này.</p>
+  <h3>Các trường hợp đặc biệt</h3>
+  <ul>
+    <li><b>Ngày 30 âm, tháng thiếu:</b> nếu tới ngày 29 mà hôm sau đã là mùng 1 thì lấy ngày 29.
+      Năm nào tháng đủ 30 ngày thì vẫn là ngày 30, vì dữ liệu lưu số 30 chứ không phải một ngày dương cố định.</li>
+    <li><b>Tháng nhuận:</b> bỏ qua. Giỗ “1 tháng 6” trong năm 2025 (có tháng 6 nhuận) rơi vào 25/6/2025 (tháng 6 thường),
+      không phải 25/7 (mùng 1 tháng 6 nhuận). Đây là cách tính giỗ thông thường.</li>
+    <li><b>Năm âm khác năm dương:</b> Tết, tháng Chạp nằm vắt qua hai năm dương; tính theo năm âm nên
+      “23 tháng Chạp năm 2026” là 30/1/2027.</li>
+  </ul>
+</section>
+
+<section>
+  <h2><span class="n">5</span>Trang quản trị (tomtom-cloud)</h2>
+  <h3>Form thêm / sửa sự kiện</h3>
+  <ul>
+    <li>Chọn <b>Dương lịch</b> (ô chọn ngày) hoặc <b>Âm lịch</b> (chọn ngày 1–30, tháng Giêng…Chạp, năm).</li>
+    <li>Ô <b>Lặp lại hằng năm</b>. Khi chọn âm lịch và lặp lại, ô năm tự ẩn vì không cần.</li>
+    <li>Khi sửa, form điền sẵn đúng loại lịch và ngày/tháng âm đã lưu.</li>
+  </ul>
+  <h3>Kiểm tra dữ liệu</h3>
+  <ul>
+    <li>Ngày âm phải 1–30, tháng 1–12. Sự kiện âm lịch một lần chỉ đặt được trong năm âm hiện tại: form không có ô chọn năm, máy chủ tự điền năm (sửa sự kiện cũ thì giữ năm cũ).</li>
+    <li>Sự kiện âm một lần phải tìm được ngày dương tương ứng.</li>
+    <li>Sai thì trang hiện lại kèm thông báo đỏ, ví dụ “Ngày âm lịch không hợp lệ.”, không lưu gì.</li>
+  </ul>
+  <h3>Danh sách sự kiện</h3>
+  <p>Sắp theo lần diễn ra tiếp theo. Mỗi dòng ghi số ngày còn lại và mô tả ngày, ví dụ:</p>
+  <table>
+    <tr><th>Nhãn</th><th>Sự kiện</th><th>Mô tả ngày</th></tr>
+    <tr><td>Hôm nay</td><td>Sinh nhật mẹ</td><td>Hằng năm · 13/12/2026</td></tr>
+    <tr><td>Còn 3 ngày</td><td>Giỗ ông nội</td><td>Âm 8/11 hằng năm · 16/12/2026</td></tr>
+    <tr><td>Còn 48 ngày</td><td>Tất niên công ty</td><td>Âm 23/12/2026 · 30/01/2027</td></tr>
+    <tr><td>Còn 54 ngày</td><td>Giỗ bà ngoại</td><td>Âm 30/12 hằng năm · 05/02/2027</td></tr>
+    <tr><td>Đã qua</td><td>Đã qua</td><td>01/12/2026</td></tr>
+  </table>
+  <h3>API cho Pi</h3>
+  <p><code>GET /api/state</code> trả về các cột mới, để Pi tự tính:</p>
+<pre><code>{ "id": 2, "description": "Giỗ ông nội", "date": null,
+  "lunar_day": 8, "lunar_month": 11, "lunar_year": null, "is_recurring": true }</code></pre>
+</section>
+
+<section>
+  <h2><span class="n">6</span>Màn hình trên Pi (tomtom-slint)</h2>
+  <ul>
+    <li>Module mới <code>src/occurrence.rs</code>: kiểu <code>When</code> (Dương / Âm), <code>next_occurrence</code>,
+      <code>find_lunar</code>, và <code>upcoming_rows</code> lọc các sự kiện diễn ra trong <b>một tháng tới</b>, sắp theo ngày.</li>
+    <li><code>src/api.rs</code> đọc các cột mới từ <code>/api/state</code> và dùng <code>upcoming_rows</code>.</li>
+    <li>Mỗi dòng sự kiện vẫn hiện ngày dương và ngày âm của <b>lần diễn ra đó</b> (ví dụ “16/12 · Âm 8/11”).</li>
+    <li>Sang ngày mới, Pi tính lại từ dữ liệu đã tải, không cần mạng: sự kiện lặp lại tự nhảy sang năm sau sau khi qua.</li>
+  </ul>
+</section>
+
+<section>
+  <h2><span class="n">7</span>Đã kiểm tra những gì</h2>
+  <h3>Bộ đổi âm lịch bản TypeScript (14 ca)</h3>
+  <table>
+    <tr><th>Ca</th><th>Kết quả</th><th></th></tr>
+    <tr><td>13/12/2026 → âm</td><td>Mùng 5 tháng 11 năm 2026</td><td class="ok">đúng</td></tr>
+    <tr><td>10/2/2024 → âm</td><td>Mùng 1 Tết 2024</td><td class="ok">đúng</td></tr>
+    <tr><td>25/7/2025 → âm</td><td>Mùng 1 tháng 6 nhuận 2025</td><td class="ok">đúng</td></tr>
+    <tr><td>Tết 2027 → dương</td><td>6/2/2027</td><td class="ok">đúng</td></tr>
+    <tr><td>Trung thu 2025 → dương</td><td>6/10/2025</td><td class="ok">đúng</td></tr>
+    <tr><td>1/6 âm 2025 (có tháng 6 nhuận)</td><td>25/6/2025, tháng thường</td><td class="ok">đúng</td></tr>
+    <tr><td>30 Chạp năm Giáp Thìn (tháng thiếu)</td><td>28/1/2025 (ngày 29)</td><td class="ok">đúng</td></tr>
+    <tr><td>29/2 lặp lại, năm 2027</td><td>28/2/2027</td><td class="ok">đúng</td></tr>
+  </table>
+  <p class="note">Bảng trên là một phần; còn lại là các ca lặp dương “hôm nay / năm sau”, sự kiện một lần đã qua, và giỗ 8/11 tới.</p>
+
+  <h3>Nhảy theo tháng cho cùng kết quả với dò từng ngày</h3>
+  <p>So hai cách trên 14.832 trường hợp (ngày bắt đầu từ 2023 đến 2030, mỗi 17 ngày; mọi tháng; các ngày 1, 2, 14, 15, 28, 29, 30;
+    kèm các ca giới hạn theo năm âm): <b>không ca nào khác nhau</b>, ở cả TypeScript và Rust (test <code>month_jump_matches_day_by_day</code>).</p>
+
+  <h3>Test Rust: 18/18 đạt</h3>
+  <ul>
+    <li>So sánh nhảy theo tháng với dò từng ngày (ở trên).</li>
+    <li>Sự kiện một lần (dương và âm), lặp lại theo dương (kể cả 29/2), lặp lại theo âm (giỗ, Tết).</li>
+    <li>Ngày 30 âm trong tháng thiếu, bỏ qua tháng nhuận.</li>
+    <li>Các test âm lịch có sẵn từ trước.</li>
+  </ul>
+  <p class="note">Một test lúc đầu báo sai vì giá trị kỳ vọng tính tay nhầm (23 Chạp Bính Ngọ là 30/1/2027, không phải 31/1).
+    Cả bản Rust và bản TypeScript, viết độc lập, đều cho 30/1.</p>
+
+  <h3>Chạy thử từ đầu đến cuối (wrangler dev trên máy)</h3>
+  <ul>
+    <li>Thêm 7 sự kiện qua form: dương lặp lại, âm lặp lại, âm một lần, ngày 30 âm, sự kiện đã qua. Tất cả lưu đúng cột.</li>
+    <li>Form từ chối ngày âm không hợp lệ và báo lỗi.</li>
+    <li>Ảnh chụp màn hình Pi hiện đúng: Sinh nhật mẹ (hôm nay), Giỗ ông nội (còn 3 ngày, 16/12 · Âm 8/11),
+      Sinh nhật bố (còn 7 ngày), Họp lớp (còn 15 ngày). Các sự kiện xa hơn một tháng không hiện.</li>
+  </ul>
+</section>
+
+<section>
+  <h2><span class="n">8</span>Các file đã thay đổi</h2>
+  <ul class="files">
+    <li><code>tomtom-cloud/schema.sql</code> — bảng <code>events</code> mới.</li>
+    <li><code>tomtom-cloud/src/lunar.ts</code> — mới: đổi dương → âm, tìm ngày âm, <code>nextOccurrence</code>.</li>
+    <li><code>tomtom-cloud/src/admin.ts</code> — form Dương/Âm, ô lặp lại, kiểm tra dữ liệu, danh sách theo lần tiếp theo.</li>
+    <li><code>tomtom-cloud/src/db.ts</code>, <code>src/api.ts</code> — đọc và trả các cột mới.</li>
+    <li><code>tomtom-slint/src/occurrence.rs</code> — mới: logic lần diễn ra tiếp theo + test.</li>
+    <li><code>tomtom-slint/src/api.rs</code> — đọc cột mới, dùng <code>occurrence::upcoming_rows</code>.</li>
+    <li>Đã xoá: <code>tomtom-slint/src/postgres.rs</code>, <code>tomtom-slint/sql/</code>, feature <code>postgres</code> và thư viện sqlx.</li>
+    <li>README gốc, <code>tomtom-slint/README.md</code>, <code>tomtom-cloud/README.md</code>.</li>
+  </ul>
+</section>
+
+<section>
+  <h2><span class="n">9</span>Giới hạn còn lại</h2>
+  <ul>
+    <li>Không chọn được tháng nhuận cho sự kiện âm lịch; giỗ luôn tính theo tháng thường.</li>
+    <li>Bộ đổi âm lịch hỗ trợ năm 1900–2100.</li>
+    <li>Chưa triển khai lên Cloudflare và chưa chạy trên Pi thật; mới thử trên máy với <code>wrangler dev</code>.</li>
+  </ul>
+</section>
+
+</main>
+</body>
+</html>

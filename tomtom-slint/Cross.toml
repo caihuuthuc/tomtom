@@ -1,0 +1,10 @@
+# Biên dịch chéo cho Raspberry Pi 4 (Raspberry Pi OS Lite 64-bit) bằng `cross`:
+#   cross build --release --target aarch64-unknown-linux-gnu --no-default-features --features kiosk
+#
+# Backend linuxkms cần các thư viện hệ thống bản arm64 trong container.
+[target.aarch64-unknown-linux-gnu]
+pre-build = [
+    "dpkg --add-architecture $CROSS_DEB_ARCH",
+    "apt-get update",
+    "apt-get install -y --no-install-recommends pkg-config libudev-dev:$CROSS_DEB_ARCH libinput-dev:$CROSS_DEB_ARCH libxkbcommon-dev:$CROSS_DEB_ARCH libgbm-dev:$CROSS_DEB_ARCH libdrm-dev:$CROSS_DEB_ARCH libfontconfig1-dev:$CROSS_DEB_ARCH",
+]

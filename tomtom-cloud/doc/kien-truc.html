@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kiến trúc · tomtom-cloud</title>
+<style>
+:root{--bg:#F2EFE9;--card:#FFFFFF;--subtle:#F4F1EA;--border:rgba(46,90,76,.14);
+--text:#1B2420;--text2:#53615B;--muted:#828E89;--accent:#2E5A4C;--soft:rgba(46,90,76,.09)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.6 Inter,system-ui,-apple-system,"Segoe UI",sans-serif}
+.layout{max-width:1180px;margin:0 auto;padding:32px 20px 80px;display:grid;grid-template-columns:220px 1fr;gap:28px;align-items:start}
+nav{position:sticky;top:20px;font-size:14px}
+nav .proj{display:block;font-weight:700;color:var(--text);text-decoration:none;margin:0 0 10px;font-size:15px}
+nav a{display:block;color:var(--text2);text-decoration:none;padding:6px 10px;border-radius:10px}
+nav a:hover{background:var(--soft);color:var(--accent)}
+nav a.cur{background:var(--soft);color:var(--accent);font-weight:600}
+nav .other{margin-top:14px;padding-top:12px;border-top:1px solid var(--border)}
+main{min-width:0}
+header{margin-bottom:20px}
+h1{font-size:32px;line-height:1.2;margin:4px 0 10px}
+header p{color:var(--text2);font-size:17px;margin:6px 0}
+section{background:var(--card);border:1px solid var(--border);border-radius:20px;padding:22px 26px;margin-top:16px}
+h2{font-size:21px;margin:0 0 10px}
+h3{font-size:17px;margin:18px 0 6px}
+p{margin:8px 0}
+a{color:var(--accent)}
+code{font-family:"Cascadia Code",Consolas,monospace;font-size:.88em;background:var(--subtle);border-radius:6px;padding:1px 5px}
+pre{background:#1E2723;color:#E6EDE9;border-radius:14px;padding:16px 18px;overflow-x:auto;font-size:13.5px;line-height:1.55}
+pre code{background:none;padding:0;color:inherit;font-size:inherit}
+table{width:100%;border-collapse:collapse;margin:10px 0;font-size:15px}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--border);vertical-align:top}
+th{color:var(--text2);font-weight:600;font-size:13.5px;background:var(--subtle)}
+td code{white-space:nowrap}
+figure{margin:14px 0}figure img{display:block;max-width:100%;height:auto;border:1px solid var(--border);border-radius:14px}
+figcaption{color:var(--muted);font-size:13.5px;margin-top:6px}
+ul,ol{margin:8px 0;padding-left:22px}li{margin:4px 0}
+@media(max-width:820px){.layout{grid-template-columns:1fr}nav{position:static}}
+</style>
+</head>
+<body>
+<div class="layout">
+<nav><a class="proj" href="index.html">tomtom-cloud</a><a href="index.html">Mục lục</a><a href="api.html">API và đường dẫn</a><a href="bao-mat.html">Bảo mật và kiểm tra dữ liệu</a><a href="du-lieu.html">Dữ liệu</a><a href="kien-truc.html" class=cur>Kiến trúc</a><a href="ma-nguon.html">Mã nguồn</a><a href="su-kien-am-lich.html">Sự kiện và âm lịch</a>
+<div class="other"><a href="../../tomtom-slint/doc/index.html">Tài liệu tomtom-slint</a><a href="../../docs/lap-lai-va-am-lich.html">Lặp lại và âm lịch</a></div></nav>
+<main>
+<header><h1>Kiến trúc</h1>
+</header>
+
+<section id="thành-phần"><h2>Thành phần</h2>
+<pre><code> Trình duyệt (điện thoại, máy tính)
+        │  HTTPS
+        ▼
+ Cloudflare Access ── chặn người lạ, gắn JWT &quot;Cf-Access-Jwt-Assertion&quot;
+        │                 (đường /api/* được Bypass, không qua Access)
+        ▼
+ Worker tomtom-cloud (src/index.ts)
+   ├─ /api/*   → src/api.ts    (khoá thiết bị DEVICE_TOKEN)
+   └─ còn lại  → src/admin.ts  (JWT của Access)
+        │
+        ├─ D1  &quot;tomtom&quot;         bảng events, photos, meta
+        └─ R2  &quot;tomtom-photos&quot;  file ảnh
+
+ Raspberry Pi (tomtom-slint) ── HTTPS, Bearer DEVICE_TOKEN ──► /api/*</code></pre>
+<ul><li><b>Một Worker duy nhất.</b> Trang quản trị là HTML do Worker tạo ra, không có framework hay bước build front-end. JavaScript trong trang chỉ dùng cho hai việc: tải ảnh (tạo bản thu nhỏ bằng canvas) và ẩn/hiện ô nhập dương/âm lịch.</li><li><b>D1</b> là SQLite của Cloudflare. <b>R2</b> là kho file, giống S3.</li><li><b>Cloudflare Access</b> đứng trước Worker và lo đăng nhập. Worker vẫn tự kiểm tra lại JWT, nên gọi thẳng Worker (bỏ qua Access) cũng không vào được.</li></ul></section>
+<section id="luồng-một-request"><h2>Luồng một request</h2>
+<p><code>src/index.ts</code>:</p>
+<ol><li>Đường dẫn bắt đầu bằng <code>/api/</code> → kiểm tra <code>Authorization: Bearer &lt;DEVICE_TOKEN&gt;</code> (<code>deviceAuthorized</code>). Sai thì <code>401</code>, đúng thì chuyển cho <code>handleApi</code>.</li><li>Còn lại → kiểm tra JWT của Access (<code>adminUser</code>). Không hợp lệ thì <code>403</code>, hợp lệ thì chuyển cho <code>handleAdmin</code> kèm email người dùng.</li><li><code>handleAdmin</code> kiểm tra tiếp: request thay đổi dữ liệu (POST/PUT) phải có header <code>Origin</code> trùng với địa chỉ trang, rồi mới xử lý.</li></ol></section>
+<section id="pi-biết-dữ-liệu-đổi-bằng-cách-nào"><h2>Pi biết dữ liệu đổi bằng cách nào</h2>
+<p>Bảng <code>meta</code> có một dòng <code>version</code>. Trigger trên <code>events</code> và <code>photos</code> tăng số này sau mỗi INSERT/UPDATE/DELETE.</p>
+<pre><code>Pi, mỗi 30 giây:  GET /api/version  → { &quot;version&quot;: 24 }
+   số khác lần trước?  → GET /api/state → sự kiện + danh sách ảnh đang bật
+   ảnh mới / đổi?      → GET /api/photos/:id (chỉ những ảnh chưa có trong cache)</code></pre>
+<p><code>/api/version</code> chỉ đọc một dòng nên rất rẻ. Một ngày Pi gọi khoảng 2.900 lần, nằm trong 100.000 lượt miễn phí của Workers. Đổi lại, màn hình cập nhật chậm nhất khoảng 30 giây sau khi sửa (chỉnh bằng <code>TOMTOM_POLL_SECONDS</code> trên Pi).</p></section>
+<section id="luồng-tải-ảnh"><h2>Luồng tải ảnh</h2>
+<p>Trình duyệt làm phần nặng (giải mã, thu nhỏ) để Worker không tốn CPU và Pi chỉ tải bản nhỏ:</p>
+<pre><code>1. POST /photos/new            { name, type, size }      → { id }      tạo bản ghi, chưa bật
+2. PUT  /photos/:id/original   file gốc                                lưu R2: photos/&lt;uuid&gt;/original
+3. PUT  /photos/:id/display    JPEG ~1600px (canvas)                   lưu R2: photos/&lt;uuid&gt;/display.jpg
+4. PUT  /photos/:id/thumb      JPEG ~480px  (canvas)                   lưu R2: photos/&lt;uuid&gt;/thumb.jpg
+5. POST /photos/:id/done                                               bật ảnh (is_active = 1)</code></pre>
+<ul><li>Bước 3–4 có thể thất bại nếu trình duyệt không đọc được ảnh (ví dụ HEIC trên Chrome). Khi đó Pi sẽ tải ảnh gốc, trừ khi ảnh gốc là HEIC/AVIF: bước 5 huỷ ảnh và báo người dùng xuất ra JPEG.</li><li>Mỗi bước kiểm tra thứ tự và trạng thái: không ghi đè ảnh đã xong, không tải bản thu nhỏ trước ảnh gốc (xem <a href="bao-mat.html#ảnh">Bảo mật</a>).</li><li>Pi tự thu nhỏ thêm về 1340×1040 khi lưu cache (xem tài liệu tomtom-slint).</li></ul></section>
+<section id="giới-hạn-của-gói-miễn-phí-liên-quan"><h2>Giới hạn của gói miễn phí liên quan</h2>
+<table><thead><tr><th>Dịch vụ</th><th>Giới hạn</th><th>Ảnh hưởng</th></tr></thead><tbody><tr><td>Workers</td><td>100.000 request/ngày, khoảng 10 ms CPU mỗi request</td><td>Tính âm lịch đã được tối ưu (xem <a href="su-kien-am-lich.html#hiệu-năng">Sự kiện và âm lịch</a>)</td></tr><tr><td>D1</td><td>5 GB, 5 triệu dòng đọc/ngày</td><td>Lịch gia đình dùng vài MB</td></tr><tr><td>R2</td><td>10 GB lưu trữ, không tính phí tải xuống</td><td>Ảnh gốc chiếm phần lớn dung lượng</td></tr></tbody></table></section>
+</main>
+</div>
+</body>
+</html>
