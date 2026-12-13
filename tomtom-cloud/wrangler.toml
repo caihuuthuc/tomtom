@@ -26,3 +26,9 @@ ACCESS_AUD = ""           # "Application Audience (AUD) Tag" của application
 
 # Bí mật, đặt bằng lệnh, KHÔNG ghi vào file này:
 #   npx wrangler secret put DEVICE_TOKEN
+
+# CSS và script của trang quản trị (src/assets): nhập vào Worker dưới dạng chữ để nhúng vào HTML
+[[rules]]
+type = "Text"
+globs = ["**/assets/*.css", "**/assets/*.js"]
+fallthrough = false
