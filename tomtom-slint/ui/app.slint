@@ -319,7 +319,7 @@ component LaterRow inherits Rectangle {
     }
 }
 
-// Danh sách "Tiếp đó": vừa khung thì đứng yên; không vừa thì cứ 4 giây trượt lên một dòng,
+// Danh sách "Tiếp đó": vừa khung thì đứng yên; không vừa thì cứ 8 giây trượt lên một dòng,
 // hết danh sách thì quay vòng. Trượt từng bước (không cuộn liên tục) để CPU được nghỉ.
 component LaterList inherits Rectangle {
     in property <[EventRow]> events;
@@ -346,7 +346,7 @@ component LaterList inherits Rectangle {
 
     // Bước trượt đều đặn
     Timer {
-        interval: 4s;
+        interval: 8s;
         running: root.scrolling;
         triggered => {
             root.instant = false;
