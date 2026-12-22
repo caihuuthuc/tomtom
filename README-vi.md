@@ -5,7 +5,7 @@
 Lịch thông minh treo tường cho gia đình, chạy trên Raspberry Pi Zero 2 W. Màn hình hiện giờ, ngày dương,
 ngày âm, các sự kiện sắp tới và ảnh trình chiếu. Sự kiện và ảnh được quản lý từ điện thoại qua một trang web riêng.
 
-![Màn hình lịch với dữ liệu mẫu](tomtom-slint/doc/img/man-hinh-warm.png)
+![Màn hình lịch với dữ liệu mẫu](docs/img/screen.png)
 
 ## Tính năng
 
@@ -15,6 +15,20 @@ ngày âm, các sự kiện sắp tới và ảnh trình chiếu. Sự kiện v�
 - **Lịch Việt Nam:** Chủ Nhật thì ngày dương màu đỏ, ba ngày Tết thì ngày âm màu đỏ, có nhãn cho các ngày âm đặc biệt như Tết Trung Thu.
 - **Trình chiếu ảnh:** đồng hồ nằm trên một tấm kính trong suốt ở dưới ảnh.
 - **Chịu được mất mạng:** màn hình vẫn hiện sự kiện và ảnh đã tải, rồi tự kết nối lại.
+
+## Hình ảnh
+
+Mọi ảnh chụp đều dùng dữ liệu mẫu.
+
+| Chủ Nhật | Mùng 1 Tết | Bảng màu `heritage` |
+|---|---|---|
+| ![Màn hình lịch vào Chủ Nhật, ngày dương màu đỏ](docs/img/screen-sunday.png) | ![Màn hình lịch mùng 1 Tết, ngày âm màu đỏ](docs/img/screen-tet.png) | ![Màn hình lịch với bảng màu heritage](docs/img/screen-heritage.png) |
+
+Trang quản trị trên điện thoại:
+
+| Sự kiện | Ảnh trình chiếu |
+|---|---|
+| ![Trang quản trị: thêm sự kiện và xem các sự kiện sắp tới](docs/img/admin-events.png) | ![Trang quản trị: tải ảnh lên, bật và tắt ảnh](docs/img/admin-photos.png) |
 
 ## Cách hoạt động
 

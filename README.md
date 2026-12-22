@@ -6,7 +6,7 @@ A smart wall calendar for the family, built for the Raspberry Pi Zero 2 W. The s
 the Vietnamese lunar date, upcoming events and a photo slideshow. You manage events and photos from your phone
 through a private website.
 
-![The calendar screen with sample data](tomtom-slint/doc/img/man-hinh-warm.png)
+![The calendar screen with sample data](docs/img/screen.png)
 
 The interface and the detailed documentation are in Vietnamese.
 
@@ -18,6 +18,20 @@ The interface and the detailed documentation are in Vietnamese.
 - **Vietnamese calendar customs:** the solar date is red on Sundays and the lunar date is red on the three days of Tết. Special lunar days, such as the Mid-Autumn Festival, get a label.
 - **Photo slideshow:** the clock sits on a clear glass panel at the bottom of the photo.
 - **Works through network outages:** the screen keeps showing the events and photos it already has, then reconnects by itself.
+
+## Screenshots
+
+All screenshots use sample data.
+
+| Sunday | First day of Tết | `heritage` theme |
+|---|---|---|
+| ![Calendar screen on a Sunday, with a red solar date](docs/img/screen-sunday.png) | ![Calendar screen on the first day of Tết, with a red lunar date](docs/img/screen-tet.png) | ![Calendar screen in the heritage theme](docs/img/screen-heritage.png) |
+
+The admin website on a phone:
+
+| Events | Photos |
+|---|---|
+| ![Admin website: add an event and see the upcoming ones](docs/img/admin-events.png) | ![Admin website: upload photos and turn them on or off](docs/img/admin-photos.png) |
 
 ## How it works
 
