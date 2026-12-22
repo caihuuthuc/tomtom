@@ -1,4 +1,4 @@
-// Vẽ một khung hình 1920x1080 ra PNG bằng chính bộ vẽ CPU sẽ chạy trên Pi.
+// Vẽ một khung hình 1920x1080 ra PNG bằng bộ vẽ CPU của Slint (màn hình thật dùng GPU).
 // Dùng để xem giao diện mà không cần màn hình (ví dụ qua SSH vào Pi).
 
 use std::rc::Rc;

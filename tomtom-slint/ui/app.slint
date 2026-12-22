@@ -391,13 +391,11 @@ component EventCard inherits Card {
     in property <EventRow> next;
     in property <[EventRow]> later;   // các sự kiện sau sự kiện kế tiếp
 
-    // Chấm nhịp thở chậm
-    property <bool> pulse-dim: false;
-    Timer {
-        interval: 1200ms;
-        running: root.has-next;
-        triggered => { root.pulse-dim = !root.pulse-dim; }
-    }
+    in property <string> seconds;
+
+    // Chấm nháy theo giây đồng hồ (giây lẻ thì mờ), nên không tốn thêm lần vẽ nào.
+    // Không dùng animate: nó bắt bộ vẽ GPU vẽ lại cả màn hình liên tục.
+    property <bool> pulse-dim: root.has-next && Math.mod(root.seconds.to-float(), 2) == 1;
 
     VerticalLayout {
         padding: 32px;
@@ -416,7 +414,6 @@ component EventCard inherits Card {
                         border-radius: 10px;
                         background: Theme.accent;
                         opacity: root.pulse-dim ? 0.45 : 1;
-                        animate opacity { duration: 1200ms; easing: ease-in-out; }
                     }
                 }
                 Caps { text: "SỰ KIỆN TIẾP THEO"; color: Theme.text-secondary; vertical-alignment: center; }
@@ -565,6 +562,7 @@ export component AppWindow inherits Window {
                     has-next: root.has-next;
                     next: root.next-event;
                     later: root.later-events;
+                    seconds: root.seconds;
                 }
             }
         }

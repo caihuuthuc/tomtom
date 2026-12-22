@@ -1,7 +1,7 @@
 # tomtom-slint: Lịch thông minh cho Raspberry Pi Zero 2 W
 
 Ứng dụng viết bằng Rust và Slint (trước đây là bản Tauri/WebView). Nó vẽ thẳng ra màn hình qua DRM/KMS
-bằng CPU, không cần X11, Wayland hay trình duyệt, nên chỉ tốn vài chục MB RAM.
+bằng GPU (OpenGL ES 2.0), không cần X11, Wayland hay trình duyệt.
 Giao diện theo bản thiết kế `smart_calendar.html` (bố cục 2 cột).
 
 Dữ liệu (sự kiện, ảnh) lấy từ Cloudflare Worker trong [`../tomtom-cloud`](../tomtom-cloud/README.md).
@@ -40,12 +40,24 @@ Sang ngày mới, số "Còn N ngày" được tính lại ngay cả khi không 
 Phần cứng: Pi Zero 2 W (512 MB RAM), nguồn micro-USB 5V 2,5A, cáp mini-HDMI tới màn 1920×1080.
 Pi Zero và Zero W đời đầu không chạy được (chip 32-bit).
 
-Đặt `TOMTOM_FADE_MS=0` trong `.env`: vẽ hiệu ứng mờ dần bằng CPU quá nặng cho máy này.
+### Bộ vẽ
+
+Mặc định app vẽ bằng GPU. Không khởi tạo được GPU thì Slint tự chuyển sang vẽ bằng CPU.
+Dòng `Using FemtoVG OpenGL renderer` trong log nghĩa là đang dùng GPU. Chưa đo trên Pi thật; để so hai cách:
+
+```bash
+export SLINT_DEBUG_PERFORMANCE=refresh_lazy,console             # in số khung/giây
+SLINT_BACKEND=linuxkms-femtovg  ./tomtom-slint --demo           # GPU
+SLINT_BACKEND=linuxkms-software ./tomtom-slint --demo           # CPU
+```
+
+Khi vẽ bằng CPU trên máy này, đặt `TOMTOM_FADE_MS=0`: hiệu ứng mờ dần quá nặng.
 
 ### 1. Chuẩn bị Pi (Raspberry Pi OS Lite 64-bit)
 
 ```bash
 sudo apt install fonts-inter fonts-noto-core   # Inter cho chữ thường, Noto Serif cho theme heritage
+sudo apt install libgbm1 libegl1 libgles2 libgl1-mesa-dri   # driver OpenGL
 ```
 
 Font "Plus Jakarta Sans" (tiêu đề theme `warm`) không có trong apt. Nếu muốn dùng, chép file

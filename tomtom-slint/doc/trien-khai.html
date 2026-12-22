@@ -57,8 +57,8 @@ ul,ol{margin:8px 0;padding-left:22px}li{margin:4px 0}
 ├─ tomtom-slint     file chạy
 └─ .env             TOMTOM_API_URL, TOMTOM_DEVICE_TOKEN, …</code></pre>
 <p><code>.env</code> chứa khoá thiết bị: nên <code>chmod 600 .env</code>.</p>
-<p>Thư viện cần có trên Pi (thường có sẵn trên Raspberry Pi OS): <code>libinput10</code>, <code>libxkbcommon0</code>, <code>libgbm1</code>, <code>libdrm2</code>, <code>libfontconfig1</code>. Nên cài font: <code>fonts-inter</code>, <code>fonts-noto-core</code> (cho bảng màu heritage).</p>
-<p>Trên Pi Zero 2 W nên đặt <code>TOMTOM_FADE_MS=0</code>: vẽ hiệu ứng mờ dần bằng CPU quá nặng cho máy này.</p></section>
+<p>Thư viện cần có trên Pi (thường có sẵn trên Raspberry Pi OS): <code>libinput10</code>, <code>libxkbcommon0</code>, <code>libgbm1</code>, <code>libegl1</code>, <code>libgles2</code>, <code>libgl1-mesa-dri</code>, <code>libdrm2</code>, <code>libfontconfig1</code>. Nên cài font: <code>fonts-inter</code>, <code>fonts-noto-core</code> (cho bảng màu heritage).</p>
+<p>App mặc định vẽ bằng GPU. Nếu log không có dòng <code>Using FemtoVG OpenGL renderer</code> thì app đang vẽ bằng CPU; khi đó nên đặt <code>TOMTOM_FADE_MS=0</code> trên Pi Zero 2 W.</p></section>
 <section id="chạy-tự-động-bằng-systemd"><h2>Chạy tự động bằng systemd</h2>
 <p><code>tomtom.service</code> là file mẫu:</p>
 <ul><li>chạy với user <code>pi</code>, thêm nhóm <code>video render input</code> để vẽ ra màn hình mà không cần quyền root;</li><li><code>WorkingDirectory=/home/pi/tomtom</code> để đọc <code>.env</code>;</li><li><code>Restart=always</code>, chờ 5 giây giữa các lần khởi động lại.</li></ul>

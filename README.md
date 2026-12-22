@@ -35,8 +35,9 @@ cd tomtom-slint; cargo run -- --demo                                # màn hình
 
 ### Bản đầu: Raspberry Pi Zero 2 W, chỉ có ảnh
 
-- [ ] Đo trên máy thật: `./tomtom-slint --demo --snapshot a.png --bench`, rồi chạy liên tục vài ngày, xem RAM, CPU, nhiệt độ.
-- [ ] Đặt `TOMTOM_FADE_MS=0` trong `.env`: ước tính hiệu ứng mờ dần chỉ đạt vài khung/giây trên máy này.
+- [x] Bật bộ vẽ GPU (OpenGL ES 2.0, femtovg) của Slint.
+- [ ] Đo trên máy thật, so GPU với CPU (cách đo: tomtom-slint/README.md, mục "Bộ vẽ"), rồi chạy liên tục vài ngày, xem RAM, CPU, nhiệt độ.
+- [ ] GPU không đủ mượt thì đặt `TOMTOM_FADE_MS=0` để bỏ hiệu ứng mờ dần.
 
 ### Bản sau: Raspberry Pi 4, thêm video
 
@@ -50,7 +51,7 @@ GPU đủ mạnh để Slint vẽ bằng OpenGL.
 
 1. [ ] **Bản thử trên Pi 4 (làm trước):** phát một file H.264 và một file HEVC vào khung ảnh, đo khung/giây, CPU, RAM, nhiệt độ.
    Kiểm tra GStreamer trên Raspberry Pi OS có dùng được bộ giải mã HEVC phần cứng không; nếu không, thử thư viện FFmpeg bản của Raspberry Pi.
-2. [ ] **Bộ vẽ GPU:** bật bộ vẽ OpenGL (femtovg) của Slint cho bản kiosk, kiểm tra lại toàn bộ giao diện và hiệu ứng.
+2. [ ] **Bộ vẽ GPU:** kiểm tra lại toàn bộ giao diện và hiệu ứng trên Pi 4 (bộ vẽ đã bật từ bản Zero 2 W).
 3. [ ] **Máy chủ (tomtom-cloud):**
    - nhận MP4/MOV (H.264 hoặc HEVC), không chuyển định dạng, chỉ kiểm tra: loại file thật, độ dài ≤ 60 giây, dung lượng ≤ 100 MB;
    - lưu loại `video` và thời lượng trong D1 (thêm cột cho bảng `photos` hoặc tạo bảng `media`), file trong R2;
