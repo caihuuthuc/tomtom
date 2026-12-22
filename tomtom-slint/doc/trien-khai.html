@@ -44,10 +44,10 @@ ul,ol{margin:8px 0;padding-left:22px}li{margin:4px 0}
 <div class="other"><a href="../../tomtom-cloud/doc/index.html">Tài liệu tomtom-cloud</a><a href="../../docs/lap-lai-va-am-lich.html">Lặp lại và âm lịch</a></div></nav>
 <main>
 <header><h1>Cài lên Pi</h1>
-<p>Máy đích: Raspberry Pi 4 (2 GB RAM là đủ), Raspberry Pi OS Lite 64-bit (không cần giao diện desktop).</p></header>
+<p>Máy đích: Raspberry Pi Zero 2 W (512 MB RAM), Raspberry Pi OS Lite 64-bit (không cần giao diện desktop).</p></header>
 
 <section id="phần-cứng"><h2>Phần cứng</h2>
-<table><thead><tr><th>Món</th><th>Ghi chú</th></tr></thead><tbody><tr><td>Nguồn</td><td>USB-C 5V 3A (nguồn yếu làm Pi chậm hoặc khởi động lại)</td></tr><tr><td>Màn hình</td><td>1920×1080, nối qua cổng micro-HDMI (cổng gần nguồn là HDMI 0)</td></tr><tr><td>Tản nhiệt</td><td>Vỏ nhôm tản nhiệt; Pi 4 nóng hơn Pi Zero, không cần quạt cho đỡ ồn</td></tr><tr><td>Thẻ nhớ</td><td>16 GB trở lên; cache ảnh nằm ở <code>~/.cache/tomtom/photos</code></td></tr></tbody></table></section>
+<table><thead><tr><th>Món</th><th>Ghi chú</th></tr></thead><tbody><tr><td>Nguồn</td><td>micro-USB 5V 2,5A (nguồn yếu làm Pi chậm hoặc khởi động lại)</td></tr><tr><td>Màn hình</td><td>1920×1080, nối qua cổng mini-HDMI</td></tr><tr><td>Thẻ nhớ</td><td>16 GB trở lên; cache ảnh nằm ở <code>~/.cache/tomtom/photos</code></td></tr></tbody></table></section>
 <section id="biên-dịch-chéo"><h2>Biên dịch chéo</h2>
 <p>Trên PC, dùng <a href="https://github.com/cross-rs/cross">cross</a> (cần Docker). <code>Cross.toml</code> cài sẵn các thư viện arm64 mà bản kiosk cần (libudev, libinput, libxkbcommon, libgbm, libdrm, fontconfig).</p>
 <pre><code>cross build --release --target aarch64-unknown-linux-gnu --no-default-features --features kiosk</code></pre>
@@ -57,7 +57,8 @@ ul,ol{margin:8px 0;padding-left:22px}li{margin:4px 0}
 ├─ tomtom-slint     file chạy
 └─ .env             TOMTOM_API_URL, TOMTOM_DEVICE_TOKEN, …</code></pre>
 <p><code>.env</code> chứa khoá thiết bị: nên <code>chmod 600 .env</code>.</p>
-<p>Thư viện cần có trên Pi (thường có sẵn trên Raspberry Pi OS): <code>libinput10</code>, <code>libxkbcommon0</code>, <code>libgbm1</code>, <code>libdrm2</code>, <code>libfontconfig1</code>. Nên cài font: <code>fonts-inter</code>, <code>fonts-noto-core</code> (cho bảng màu heritage).</p></section>
+<p>Thư viện cần có trên Pi (thường có sẵn trên Raspberry Pi OS): <code>libinput10</code>, <code>libxkbcommon0</code>, <code>libgbm1</code>, <code>libdrm2</code>, <code>libfontconfig1</code>. Nên cài font: <code>fonts-inter</code>, <code>fonts-noto-core</code> (cho bảng màu heritage).</p>
+<p>Trên Pi Zero 2 W nên đặt <code>TOMTOM_FADE_MS=0</code>: vẽ hiệu ứng mờ dần bằng CPU quá nặng cho máy này.</p></section>
 <section id="chạy-tự-động-bằng-systemd"><h2>Chạy tự động bằng systemd</h2>
 <p><code>tomtom.service</code> là file mẫu:</p>
 <ul><li>chạy với user <code>pi</code>, thêm nhóm <code>video render input</code> để vẽ ra màn hình mà không cần quyền root;</li><li><code>WorkingDirectory=/home/pi/tomtom</code> để đọc <code>.env</code>;</li><li><code>Restart=always</code>, chờ 5 giây giữa các lần khởi động lại.</li></ul>

@@ -44,11 +44,11 @@ ul,ol{margin:8px 0;padding-left:22px}li{margin:4px 0}
 <div class="other"><a href="../../tomtom-cloud/doc/index.html">Tài liệu tomtom-cloud</a><a href="../../docs/lap-lai-va-am-lich.html">Lặp lại và âm lịch</a></div></nav>
 <main>
 <header><h1>Ảnh và cache</h1>
-<p>Một ảnh điện thoại 12 MP giải nén ra khoảng 36–48 MB. Pi 4 đủ RAM (từ 2 GB), nhưng giải mã ảnh lớn mỗi lần chuyển ảnh vẫn chậm và tốn điện, nên app thu nhỏ ảnh một lần khi cache và không giữ ảnh lớn trong bộ nhớ.</p></header>
+<p>Một ảnh điện thoại 12 MP giải nén ra khoảng 36–48 MB. Pi Zero 2 W chỉ có 512 MB RAM, nên Pi chỉ tải bản đã thu nhỏ. App thu nhỏ thêm một lần khi cache và không giữ ảnh lớn trong bộ nhớ.</p></header>
 
 <section id="đường-đi-của-một-ảnh"><h2>Đường đi của một ảnh</h2>
 <pre><code>trình duyệt   → bản hiển thị JPEG ~1600px (tạo bằng canvas khi tải lên)
-Worker        → GET /api/photos/:id trả bản này (không có thì ảnh gốc)
+Worker        → GET /api/photos/:id trả bản này
 Pi            → tải (tối đa 60 MB), giải mã, xoay theo EXIF, thu nhỏ vừa 1340×1040,
                 lưu JPEG chất lượng 90 vào TOMTOM_CACHE_DIR/&lt;id&gt;.jpg
 trình chiếu   → mỗi lần chuyển ảnh đọc lại file cache (~4 MB khi giải nén)</code></pre>
@@ -60,7 +60,7 @@ trình chiếu   → mỗi lần chuyển ảnh đọc lại file cache (~4 MB k
 <ul><li>chữ ký trùng và file ảnh còn → dùng luôn, không tải;</li><li>khác → gọi <code>fetch</code> tải ảnh, xử lý ở thread nền (<code>spawn_blocking</code>), ghi ra <code>&lt;id&gt;.tmp</code> rồi đổi tên (mất điện giữa chừng không để lại file hỏng).</li></ul>
 <p><code>rev</code> do máy chủ gửi, đổi khi ảnh đổi. Đổi cách xử lý ảnh trong mã thì tăng <code>CACHE_VERSION</code> để mọi ảnh được làm lại.</p>
 <p><code>prune_cache(cache_dir, keep)</code> xoá ảnh không còn trong danh sách đang bật. Chỉ xoá file có tên dạng <code>&lt;số&gt;.jpg</code>, <code>&lt;số&gt;.cache</code>, <code>&lt;số&gt;.tmp</code>, nên đặt nhầm <code>TOMTOM_CACHE_DIR</code> vào thư mục khác cũng không xoá file lạ.</p>
-<p>Loại ảnh Pi đọc được: JPEG, PNG, WebP, GIF, BMP. HEIC/AVIF luôn có bản JPEG do trình duyệt tạo (máy chủ bắt buộc).</p></section>
+<p>Loại ảnh Pi đọc được: JPEG, PNG, WebP, GIF, BMP. Máy chủ luôn trả bản JPEG do trình duyệt tạo.</p></section>
 <section id="trình-chiếu"><h2>Trình chiếu</h2>
 <p>Mã: <code>src/slides.rs</code>.</p>
 <ul><li>Giữ danh sách đường dẫn, không giữ ảnh. Trong RAM chỉ có 2 ảnh: đang hiện và ảnh trước (cho hiệu ứng mờ dần).</li><li><code>advance</code> (theo timer): giải mã ảnh kế ở thread nền. Đang giải mã dở thì bỏ qua nhịp đó.</li><li><code>generation</code>: tăng mỗi khi danh sách ảnh đổi; kết quả giải mã của danh sách cũ bị bỏ.</li><li><code>show_buffer</code>: đặt ảnh vào khung đang ẩn (<code>slide-a</code> hoặc <code>slide-b</code>) rồi đổi <code>show-a</code>; Slint tự làm hiệu ứng mờ dần trong <code>TOMTOM_FADE_MS</code>.</li><li>Danh sách rỗng → giao diện hiện "Thêm ảnh để trình chiếu".</li></ul></section>

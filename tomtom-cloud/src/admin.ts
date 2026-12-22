@@ -3,15 +3,19 @@
 // (trình duyệt tự tạo bản thu nhỏ để màn hình lịch tải nhẹ hơn).
 
 import { AdminUser, Env } from "./auth";
-import { allEvents, allPhotos, EventRow, getEvent, getPhoto, photoKey, PhotoRow } from "./db";
+import { allEvents, EventRow, getEvent } from "./db";
 import { findLunar, lunarToSolar, nextOccurrence, solarToLunar } from "./lunar";
-import { EventInput, isoDate, LIMITS, parseEvent, parsePhotoMeta, PI_READABLE_TYPES, sniffImage, strictInt, typeMatches } from "./validate";
+import {
+  createPhoto, deletePhoto, finishUpload, listPhotos, Photo, PHOTO_MAX, PHOTO_TYPES, PhotoError, PhotoKind,
+  readOriginal, readThumb, storeFile, togglePhoto,
+} from "./photos";
+import { EventInput, isoDate, LIMITS, parseEvent, strictInt } from "./validate";
 // CSS và script của trang, nhúng vào HTML dưới dạng chữ (xem [[rules]] trong wrangler.toml).
 import STYLE from "./assets/admin.css";
 // Hiện ô chọn của loại lịch đang chọn và ngày quy đổi sang lịch kia.
 // Đổi loại lịch thì ô mới được điền sẵn ngày tương ứng với ngày vừa chọn.
 import FORM_SCRIPT from "./assets/event-form.js";
-// Tải ảnh: tạo phiên -> PUT ảnh gốc -> PUT bản hiển thị + ảnh nhỏ (nếu trình duyệt giải mã được) -> hoàn tất.
+// Tải ảnh: tạo phiên -> PUT ảnh gốc -> PUT bản hiển thị + ảnh nhỏ -> hoàn tất.
 import UPLOAD_SCRIPT from "./assets/photo-upload.js";
 
 
@@ -146,22 +150,22 @@ async function eventsPage(env: Env, user: AdminUser, error = ""): Promise<Respon
 
 /** Trang Ảnh trình chiếu: tải ảnh lên, bật/tắt, xoá. */
 async function photosPage(env: Env, user: AdminUser): Promise<Response> {
-  const photos = await allPhotos(env.DB);
-  const phItem = (p: PhotoRow) => {
-    const ready = p.has_original === 1;
+  const photos = await listPhotos(env);
+  const phItem = (p: Photo) => {
+    const ready = p.state !== "incomplete";
     const thumb = ready ? `<img loading="lazy" src="/photos/${p.id}/thumb" alt="">` : `<img alt="">`;
-    const state = !ready ? "Tải lên chưa xong" : p.is_active ? "Đang trình chiếu" : "Đã tắt";
-    return `<div class="ph ${p.is_active ? "" : "off"}">${thumb}
+    const state = { incomplete: "Tải lên chưa xong", on: "Đang trình chiếu", off: "Đã tắt" }[p.state];
+    return `<div class="ph ${p.state === "on" ? "" : "off"}">${thumb}
       <div class="meta">${esc(state)}<br>${(p.size / 1048576).toFixed(1)} MB</div>
       <div class="acts">
-        ${ready ? `<form method="post" action="/photos/${p.id}/toggle"><button class="btn ghost small">${p.is_active ? "Tắt" : "Bật"}</button></form>` : "<span></span>"}
+        ${ready ? `<form method="post" action="/photos/${p.id}/toggle"><button class="btn ghost small">${p.state === "on" ? "Tắt" : "Bật"}</button></form>` : "<span></span>"}
         <form method="post" action="/photos/${p.id}/delete" onsubmit="return confirm('Xoá hẳn ảnh này? Không khôi phục được.')"><button class="btn danger small">Xoá</button></form>
       </div></div>`;
   };
 
-  const body = `<section><h2>Ảnh trình chiếu (${photos.filter((p) => p.is_active).length} đang bật)</h2>
+  const body = `<section><h2>Ảnh trình chiếu (${photos.filter((p) => p.state === "on").length} đang bật)</h2>
   <label class="btn" for="files">Chọn ảnh để tải lên</label>
-  <input id="files" type="file" accept="image/*" multiple hidden>
+  <input id="files" type="file" accept="image/*" multiple hidden data-types="${PHOTO_TYPES.join(" ")}" data-max="${PHOTO_MAX.original}">
   <div id="progress"></div>
   ${photos.length ? `<div class="grid">${photos.map(phItem).join("")}</div>` : `<div class="empty">Chưa có ảnh.</div>`}
 </section>`;
@@ -201,37 +205,8 @@ async function readLimited(req: Request, max: number): Promise<string | null> {
   return new TextDecoder().decode(buf);
 }
 
-/** Đọc vài byte đầu của luồng để nhận dạng file, trả lại luồng nguyên vẹn để lưu. */
-async function peekStream(body: ReadableStream<Uint8Array>, n: number): Promise<{ head: Uint8Array; stream: ReadableStream<Uint8Array> }> {
-  const [a, b] = body.tee();
-  const reader = a.getReader();
-  const chunks: Uint8Array[] = [];
-  let got = 0;
-  while (got < n) {
-    const { value, done } = await reader.read();
-    if (done || !value) break;
-    chunks.push(value);
-    got += value.byteLength;
-  }
-  reader.cancel().catch(() => {});
-  const head = new Uint8Array(Math.min(got, n));
-  let off = 0;
-  for (const c of chunks) {
-    const part = c.subarray(0, head.length - off);
-    head.set(part, off);
-    off += part.length;
-    if (off >= head.length) break;
-  }
-  return { head, stream: b };
-}
-
 const badRequest = (msg: string, status = 400) =>
   new Response(msg, { status, headers: { "content-type": "text/plain; charset=utf-8" } });
-
-async function deletePhoto(env: Env, p: PhotoRow) {
-  await env.PHOTOS.delete([photoKey(p, "original"), photoKey(p, "display"), photoKey(p, "thumb")]);
-  await env.DB.prepare("DELETE FROM photos WHERE id = ?").bind(p.id).run();
-}
 
 /**
  * Quy đổi ngày cho form (GET /convert):
@@ -281,7 +256,7 @@ export async function handleAdmin(req: Request, env: Env, user: AdminUser, path:
     ).bind(e.description, e.date, e.lunar_day, e.lunar_month, e.lunar_year, e.is_recurring).run();
     return redirect("/");
   }
-  let m = path.match(/^\/events\/(\d{1,9})(\/delete)?$/);
+  const m = path.match(/^\/events\/(\d{1,9})(\/delete)?$/);
   if (m) {
     const id = Number(m[1]);
     const existing = await getEvent(env.DB, id);
@@ -301,7 +276,16 @@ export async function handleAdmin(req: Request, env: Env, user: AdminUser, path:
     }
   }
 
-  // --- ảnh
+  try {
+    return await handlePhotos(req, env, path);
+  } catch (e) {
+    if (e instanceof PhotoError) return badRequest(e.message, e.status);
+    throw e;
+  }
+}
+
+async function handlePhotos(req: Request, env: Env, path: string): Promise<Response> {
+  const method = req.method;
   if (method === "POST" && path === "/photos/new") {
     if (!req.headers.get("content-type")?.startsWith("application/json")) return badRequest("Cần dữ liệu JSON.");
     const text = await readLimited(req, LIMITS.jsonBodyMax);
@@ -312,98 +296,35 @@ export async function handleAdmin(req: Request, env: Env, user: AdminUser, path:
     } catch {
       return badRequest("Dữ liệu JSON không hợp lệ.");
     }
-    const meta = parsePhotoMeta(raw);
-    if (!meta.ok) return badRequest(meta.error);
-    const prefix = `photos/${crypto.randomUUID()}/`;
-    const row = await env.DB.prepare(
-      "INSERT INTO photos (r2_prefix, original_name, content_type, size) VALUES (?, ?, ?, ?) RETURNING id",
-    ).bind(prefix, meta.value.name, meta.value.type, meta.value.size).first<{ id: number }>();
-    return json({ id: row!.id });
+    return json({ id: await createPhoto(env, raw) });
   }
 
-  m = path.match(/^\/photos\/(\d{1,9})\/(original|display|thumb|done|toggle|delete)$/);
+  const m = path.match(/^\/photos\/(\d{1,9})\/(original|display|thumb|done|toggle|delete|view)$/);
   if (m) {
-    const photo = await getPhoto(env.DB, Number(m[1]));
-    if (!photo) return badRequest("Không tìm thấy ảnh.", 404);
-    const action = m[2];
-
-    if (method === "PUT" && (action === "original" || action === "display" || action === "thumb")) {
-      // Thứ tự tải lên: ảnh gốc một lần, rồi bản hiển thị / ảnh nhỏ một lần, trước khi hoàn tất.
-      if (photo.is_active) return badRequest("Ảnh đã tải lên xong, không ghi đè được.", 409);
-      if (action === "original" && photo.has_original) return badRequest("Ảnh gốc đã được tải lên.", 409);
-      if (action !== "original" && !photo.has_original) return badRequest("Cần tải ảnh gốc trước.", 409);
-      if ((action === "display" && photo.has_display) || (action === "thumb" && photo.has_thumb)) {
-        return badRequest("Đã tải lên rồi.", 409);
-      }
-
-      const len = Number(req.headers.get("content-length") ?? "");
-      if (!req.body || !Number.isInteger(len) || len < 1) return badRequest("Thiếu dung lượng file.", 411);
-      const max = action === "original" ? LIMITS.originalMax : action === "display" ? LIMITS.displayMax : LIMITS.thumbMax;
-      if (len > max) return badRequest(`File lớn hơn ${max / 1048576} MB.`, 413);
-      if (action === "original" && len !== photo.size) return badRequest("Dung lượng không khớp với lúc khai báo.");
-
-      // Kiểm tra nội dung thật của file, không tin header trình duyệt gửi
-      const { head, stream } = await peekStream(req.body, 16);
-      const sniffed = sniffImage(head);
-      const expected = action === "original" ? photo.content_type : "image/jpeg";
-      if (!typeMatches(expected, sniffed)) {
-        stream.cancel().catch(() => {});
-        if (action === "original") await deletePhoto(env, photo); // bỏ ảnh tải dở, không để rác trong danh sách
-        return badRequest(action === "original" ? "Nội dung file không phải ảnh đúng loại đã khai báo." : "Bản thu nhỏ phải là JPEG.", 415);
-      }
-      const type = expected;
-      // FixedLengthStream bảo đảm R2 nhận đúng `len` byte, không hơn
-      const fixed = new FixedLengthStream(len);
-      stream.pipeTo(fixed.writable).catch(() => {});
-      await env.PHOTOS.put(photoKey(photo, action), fixed.readable, { httpMetadata: { contentType: type } });
-      const col = action === "original" ? "has_original" : action === "display" ? "has_display" : "has_thumb";
-      const sizeSql = action === "original" ? ", size = ?" : "";
-      const stmt = env.DB.prepare(`UPDATE photos SET ${col} = 1${sizeSql}, updated_at = datetime('now') WHERE id = ?`);
-      await (action === "original" ? stmt.bind(len, photo.id) : stmt.bind(photo.id)).run();
-      return new Response(null, { status: 204 });
-    }
-    if (method === "POST" && action === "done") {
-      if (photo.is_active) return new Response(null, { status: 204 });
-      if (!photo.has_original) return badRequest("Chưa tải ảnh gốc.", 409);
-      // Pi không đọc được HEIC/AVIF: bắt buộc có bản hiển thị JPEG, không thì huỷ ảnh này
-      if (!PI_READABLE_TYPES.includes(photo.content_type) && !photo.has_display) {
-        await deletePhoto(env, photo);
-        return badRequest("Trình duyệt này không đọc được ảnh HEIC/AVIF nên không tạo được bản hiển thị. Hãy xuất ảnh ra JPEG rồi tải lại.", 422);
-      }
-      await env.DB.prepare("UPDATE photos SET is_active = 1, updated_at = datetime('now') WHERE id = ?").bind(photo.id).run();
-      return new Response(null, { status: 204 });
-    }
-    if (method === "POST" && action === "toggle") {
-      if (!photo.has_original) return badRequest("Ảnh chưa tải lên xong.", 409);
-      await env.DB.prepare("UPDATE photos SET is_active = 1 - is_active, updated_at = datetime('now') WHERE id = ? AND has_original = 1")
-        .bind(photo.id).run();
-      return redirect("/photos");
-    }
-    if (method === "POST" && action === "delete") {
-      await deletePhoto(env, photo);
-      return redirect("/photos");
-    }
-  }
-
-  m = path.match(/^\/photos\/(\d{1,9})\/(thumb|view)$/);
-  if (m && method === "GET") {
-    const photo = await getPhoto(env.DB, Number(m[1]));
-    if (!photo) return new Response("Not found", { status: 404 });
-    const order: ("thumb" | "display" | "original")[] =
-      m[2] === "thumb" ? ["thumb", "display", "original"] : ["original"];
-    for (const kind of order) {
-      if ((kind === "thumb" && !photo.has_thumb) || (kind === "display" && !photo.has_display)) continue;
-      const obj = await env.PHOTOS.get(photoKey(photo, kind));
-      if (obj) {
-        return new Response(obj.body, {
-          headers: {
-            "content-type": kind === "original" ? photo.content_type : "image/jpeg",
-            "cache-control": "private, max-age=86400",
-          },
+    const id = Number(m[1]);
+    switch (`${method} ${m[2]}`) {
+      case "PUT original":
+      case "PUT display":
+      case "PUT thumb":
+        await storeFile(env, id, m[2] as PhotoKind, req.body, Number(req.headers.get("content-length") ?? ""));
+        return new Response(null, { status: 204 });
+      case "POST done":
+        await finishUpload(env, id);
+        return new Response(null, { status: 204 });
+      case "POST toggle":
+        await togglePhoto(env, id);
+        return redirect("/photos");
+      case "POST delete":
+        await deletePhoto(env, id);
+        return redirect("/photos");
+      case "GET thumb":
+      case "GET view": {
+        const { type, object } = await (m[2] === "thumb" ? readThumb(env, id) : readOriginal(env, id));
+        return new Response(object.body, {
+          headers: { "content-type": type, "cache-control": "private, max-age=86400" },
         });
       }
     }
-    return new Response("Not found", { status: 404 });
   }
 
   return new Response("Không tìm thấy", { status: 404 });

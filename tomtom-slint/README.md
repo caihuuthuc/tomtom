@@ -1,4 +1,4 @@
-# tomtom-slint: Lịch thông minh cho Raspberry Pi 4
+# tomtom-slint: Lịch thông minh cho Raspberry Pi Zero 2 W
 
 Ứng dụng viết bằng Rust và Slint (trước đây là bản Tauri/WebView). Nó vẽ thẳng ra màn hình qua DRM/KMS
 bằng CPU, không cần X11, Wayland hay trình duyệt, nên chỉ tốn vài chục MB RAM.
@@ -35,10 +35,12 @@ Mất mạng thì app không thoát: vẫn hiện sự kiện và ảnh đã có
 Sang ngày mới, số "Còn N ngày" được tính lại ngay cả khi không có mạng.
 Ảnh tắt hoặc xoá trên trang quản trị sẽ bị xoá khỏi cache.
 
-## Raspberry Pi 4
+## Raspberry Pi Zero 2 W
 
-Phần cứng: Pi 4 (2 GB RAM là đủ), nguồn USB-C 5V 3A, cáp micro-HDMI tới màn 1920×1080,
-vỏ tản nhiệt nhôm (Pi 4 nóng hơn Pi Zero; không cần quạt).
+Phần cứng: Pi Zero 2 W (512 MB RAM), nguồn micro-USB 5V 2,5A, cáp mini-HDMI tới màn 1920×1080.
+Pi Zero và Zero W đời đầu không chạy được (chip 32-bit).
+
+Đặt `TOMTOM_FADE_MS=0` trong `.env`: vẽ hiệu ứng mờ dần bằng CPU quá nặng cho máy này.
 
 ### 1. Chuẩn bị Pi (Raspberry Pi OS Lite 64-bit)
 

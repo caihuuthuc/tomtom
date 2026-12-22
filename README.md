@@ -1,6 +1,6 @@
 # tomtom: A Smart Calendar application written in Rust and Slint
 
-Lịch thông minh treo tường cho Raspberry Pi 4: ảnh trình chiếu, đồng hồ, dương lịch,
+Lịch thông minh treo tường cho Raspberry Pi Zero 2 W: ảnh trình chiếu, đồng hồ, dương lịch,
 âm lịch và các sự kiện sắp tới (sinh nhật, giỗ theo âm lịch, lặp lại hằng năm).
 
 - [tomtom-slint/](tomtom-slint/README.md): ứng dụng chạy trên Pi (Rust + Slint), build và cài đặt.
@@ -33,12 +33,16 @@ cd tomtom-slint; cargo run -- --demo                                # màn hình
 
 ## TODO:
 
-### Chuyển sang Raspberry Pi 4 (đã chốt)
+### Bản đầu: Raspberry Pi Zero 2 W, chỉ có ảnh
 
-Pi 4 (2 GB là đủ) thay Pi Zero 2 W. Chủ yếu để phát video: giải mã phần cứng cả H.264 và HEVC (video iPhone),
+- [ ] Đo trên máy thật: `./tomtom-slint --demo --snapshot a.png --bench`, rồi chạy liên tục vài ngày, xem RAM, CPU, nhiệt độ.
+- [ ] Đặt `TOMTOM_FADE_MS=0` trong `.env`: ước tính hiệu ứng mờ dần chỉ đạt vài khung/giây trên máy này.
+
+### Bản sau: Raspberry Pi 4, thêm video
+
+Pi 4 (2 GB là đủ) để phát video: giải mã phần cứng cả H.264 và HEVC (video iPhone),
 GPU đủ mạnh để Slint vẽ bằng OpenGL.
 
-- [x] Sửa tài liệu và README đang ghi Pi Zero 2 W (tomtom-slint/README.md, tomtom-slint/doc).
 - [ ] Phần cứng: nguồn USB-C 5V 3A, cáp micro-HDMI, vỏ tản nhiệt nhôm (không dùng quạt cho đỡ ồn).
 - [ ] Build vẫn là aarch64 (`cross build … --features kiosk`), `tomtom.service` giữ nguyên; chạy thử trên Pi 4.
 

@@ -62,10 +62,10 @@ OR (date IS NULL AND lunar_day IS NOT NULL AND lunar_month IS NOT NULL
 <p>Trạng thái của một ảnh:</p>
 <pre><code>tạo (/photos/new)        has_original=0, is_active=0   &quot;Tải lên chưa xong&quot;
   └─ tải gốc             has_original=1
-       └─ (display/thumb)
+       └─ tải bản hiển thị has_display=1               &quot;Đã tắt&quot;
             └─ done      is_active=1                   &quot;Đang trình chiếu&quot;
                  ⇅ toggle is_active=0                  &quot;Đã tắt&quot;</code></pre>
-<p>Ảnh tải dở bị bỏ (đóng trình duyệt giữa chừng) vẫn hiện "Tải lên chưa xong"; người dùng xoá trên trang quản trị.</p></section>
+<p>Ảnh chưa có bản hiển thị luôn là "Tải lên chưa xong" và không bật được, với mọi loại ảnh. Ảnh tải dở bị bỏ (đóng trình duyệt giữa chừng) nằm lại trong danh sách; người dùng xoá trên trang quản trị.</p></section>
 <section id="bảng-meta"><h2>Bảng <code>meta</code></h2>
 <p>Một dòng <code>(&#x27;version&#x27;, n)</code>. Sáu trigger (<code>events_ins/upd/del</code>, <code>photos_ins/upd/del</code>) tăng <code>n</code> sau mỗi thay đổi. Pi so số này để biết khi nào cần tải lại (xem <a href="kien-truc.html#pi-biết-dữ-liệu-đổi-bằng-cách-nào">Kiến trúc</a>).</p></section>
 <section id="r2-bucket-tomtom-photos"><h2>R2: bucket <code>tomtom-photos</code></h2>

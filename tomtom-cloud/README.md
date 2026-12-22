@@ -107,6 +107,12 @@ Cho app trên PC dùng Worker này:
 $env:TOMTOM_API_URL = "http://127.0.0.1:8787"; $env:TOMTOM_DEVICE_TOKEN = "<chuỗi ở trên>"; cargo run
 ```
 
+Chạy test (D1 và R2 giả lập, không đụng dữ liệu thật):
+
+```powershell
+npm test
+```
+
 ## Sao lưu
 
 - **Sự kiện (D1):** D1 có Time Travel, cho khôi phục về một thời điểm trước đó. Gói miễn phí giữ lịch sử
@@ -118,6 +124,6 @@ $env:TOMTOM_API_URL = "http://127.0.0.1:8787"; $env:TOMTOM_DEVICE_TOKEN = "<chu�
 
 ## Giới hạn hiện tại
 
-- Mỗi ảnh tối đa 50 MB. Trình duyệt không đọc được HEIC thì vẫn tải lên ảnh gốc, nhưng Pi
-  sẽ không hiển thị được ảnh đó (Pi đọc JPEG, PNG, WebP, GIF, BMP). Nên chụp hoặc xuất ảnh dạng JPEG.
+- Mỗi ảnh tối đa 50 MB. Trình duyệt phải đọc được ảnh để tạo bản hiển thị cho Pi, không thì ảnh bị từ chối
+  (ví dụ HEIC trên Chrome). Khi đó hãy xuất ảnh ra JPEG rồi tải lại.
 - Không chọn được tháng nhuận cho sự kiện âm lịch: giỗ luôn tính theo tháng thường.
