@@ -50,7 +50,7 @@ ul,ol{margin:8px 0;padding-left:22px}li{margin:4px 0}
 <table><thead><tr><th>Lệnh</th><th>Dữ liệu</th><th>Dùng để</th></tr></thead><tbody><tr><td><code>tomtom-slint</code></td><td>Worker (<code>TOMTOM_API_URL</code>)</td><td>Chạy thật</td></tr><tr><td><code>tomtom-slint --demo</code></td><td>Sự kiện mẫu + ảnh màu tự tạo</td><td>Thử giao diện, không cần mạng</td></tr><tr><td><code>tomtom-slint --snapshot a.png [--demo] [--bench]</code></td><td>Như trên</td><td>Vẽ một khung hình ra PNG rồi thoát (xem giao diện qua SSH); <code>--bench</code> đo thời gian vẽ</td></tr></tbody></table>
 <p>Hai bản build (feature trong <code>Cargo.toml</code>):</p>
 <ul><li><code>desktop</code> (mặc định): cửa sổ thường qua winit, để phát triển trên PC.</li><li><code>kiosk</code>: vẽ thẳng ra màn hình qua DRM/KMS (<code>backend-linuxkms-noseat</code>), không cần X11/Wayland. Dùng trên Pi.</li></ul>
-<p>Cả hai hiện dùng <b>bộ vẽ CPU</b> của Slint (software renderer): nhẹ, không phụ thuộc GPU, và chỉ vẽ lại vùng thay đổi (ví dụ chỉ mấy chữ số đồng hồ mỗi giây). Khi làm phát video sẽ chuyển sang bộ vẽ OpenGL trên GPU của Pi 4 (xem TODO trong README gốc).</p></section>
+<p>Cả hai mặc định dùng <b>bộ vẽ GPU</b> của Slint (femtovg, OpenGL ES 2.0): vẽ lại cả màn hình mỗi khung, nhưng GPU làm phần nặng nên hiệu ứng mờ dần nhẹ cho CPU. <b>Bộ vẽ CPU</b> (software) vẫn có sẵn: dùng cho <code>--snapshot</code>, khi không khởi tạo được GPU, hoặc khi chọn bằng <code>SLINT_BACKEND=linuxkms-software</code> (trên PC: <code>winit-software</code>).</p></section>
 <section id="các-luồng"><h2>Các luồng</h2>
 <pre><code> thread giao diện (Slint event loop)
    ├─ Timer 1 giây: đồng hồ; sang ngày mới → lịch âm/dương + tính lại &quot;còn N ngày&quot;

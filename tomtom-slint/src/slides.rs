@@ -5,8 +5,9 @@
 use std::cell::RefCell;
 use std::path::PathBuf;
 
-use slint::{ComponentHandle, Image, Rgb8Pixel, SharedPixelBuffer};
+use slint::{ComponentHandle, Image};
 
+use crate::glass::Slide;
 use crate::{photos, AppWindow};
 
 #[derive(Default)]
@@ -63,9 +64,10 @@ fn load(app: &AppWindow, path: PathBuf) {
         s.loading = true;
         (s.generation, s.runtime.clone())
     });
+    let frame = crate::photo_frame(app);
     let weak = app.as_weak();
     let job = move || {
-        let result = photos::load_display(&path);
+        let result = photos::load_display(&path, frame);
         let _ = weak.upgrade_in_event_loop(move |app| finish(&app, generation, result));
     };
     match runtime {
@@ -77,7 +79,7 @@ fn load(app: &AppWindow, path: PathBuf) {
     }
 }
 
-fn finish(app: &AppWindow, generation: u64, result: Result<SharedPixelBuffer<Rgb8Pixel>, String>) {
+fn finish(app: &AppWindow, generation: u64, result: Result<Slide, String>) {
     let current = STATE.with_borrow_mut(|s| {
         if s.generation == generation {
             s.loading = false;
@@ -90,14 +92,15 @@ fn finish(app: &AppWindow, generation: u64, result: Result<SharedPixelBuffer<Rgb
         return; // kết quả của danh sách ảnh cũ
     }
     match result {
-        Ok(buffer) => show_buffer(app, buffer),
+        Ok(slide) => show(app, slide),
         Err(e) => eprintln!("Không hiện được ảnh: {e}"),
     }
 }
 
 /// Đặt ảnh vào khung đang ẩn rồi đổi khung: Slint tự làm hiệu ứng mờ dần.
-pub fn show_buffer(app: &AppWindow, buffer: SharedPixelBuffer<Rgb8Pixel>) {
-    let image = Image::from_rgb8(buffer);
+pub fn show(app: &AppWindow, slide: Slide) {
+    let image = Image::from_rgb8(slide.buffer);
+    app.set_glass_bright(slide.bright);
     if app.get_show_a() {
         app.set_slide_b(image);
         app.set_show_a(false);

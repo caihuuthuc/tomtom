@@ -13,18 +13,7 @@ export const LIMITS = {
   lunarYearMax: 2099,
   formBodyMax: 16 * 1024,
   jsonBodyMax: 4 * 1024,
-  originalMax: 50 * 1024 * 1024,
-  displayMax: 10 * 1024 * 1024,
-  thumbMax: 2 * 1024 * 1024,
 };
-
-/** Loại ảnh gốc được nhận. Pi đọc được JPEG, PNG, WebP, GIF, BMP; HEIC/HEIF/AVIF chỉ nhận
- *  khi trình duyệt tạo được bản hiển thị JPEG (kiểm tra lúc hoàn tất tải lên). */
-export const ORIGINAL_TYPES = [
-  "image/jpeg", "image/png", "image/webp", "image/gif", "image/bmp",
-  "image/heic", "image/heif", "image/avif",
-] as const;
-export const PI_READABLE_TYPES = ["image/jpeg", "image/png", "image/webp", "image/gif", "image/bmp"];
 
 export type Result<T> = { ok: true; value: T } | { ok: false; error: string };
 const ok = <T>(value: T): Result<T> => ({ ok: true, value });
@@ -106,50 +95,4 @@ export function parseEvent(f: Fields): Result<EventInput> {
     return ok({ description: desc.value, date, lunar_day: null, lunar_month: null, lunar_year: null, is_recurring });
   }
   return fail("Loại lịch không hợp lệ.");
-}
-
-// ---------------------------------------------------------------- ảnh
-
-export type PhotoMeta = { name: string; type: (typeof ORIGINAL_TYPES)[number]; size: number };
-
-export function parsePhotoMeta(raw: unknown): Result<PhotoMeta> {
-  if (typeof raw !== "object" || raw === null || Array.isArray(raw)) return fail("Thông tin ảnh không hợp lệ.");
-  const r = raw as Record<string, unknown>;
-  // Chỉ giữ tên file, bỏ đường dẫn nếu trình duyệt gửi kèm
-  const baseName = typeof r.name === "string" ? r.name.split(/[\\/]/).pop() : r.name;
-  const name = cleanText(baseName, LIMITS.fileNameMax, "Tên file");
-  if (!name.ok) return name;
-  const type = typeof r.type === "string" ? r.type.toLowerCase() : "";
-  if (!(ORIGINAL_TYPES as readonly string[]).includes(type)) {
-    return fail("Chỉ nhận ảnh JPEG, PNG, WebP, GIF, BMP, HEIC hoặc AVIF.");
-  }
-  const size = r.size;
-  if (typeof size !== "number" || !Number.isInteger(size) || size < 1) return fail("Dung lượng ảnh không hợp lệ.");
-  if (size > LIMITS.originalMax) return fail("Ảnh lớn hơn 50 MB.");
-  return ok({ name: name.value, type: type as PhotoMeta["type"], size });
-}
-
-/** Nhận dạng loại ảnh từ vài byte đầu file (không tin vào tên hay header trình duyệt gửi). */
-export function sniffImage(b: Uint8Array): string | null {
-  const ascii = (from: number, to: number) => String.fromCharCode(...b.subarray(from, to));
-  if (b.length >= 3 && b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff) return "image/jpeg";
-  if (b.length >= 8 && ascii(1, 4) === "PNG" && b[0] === 0x89) return "image/png";
-  if (b.length >= 6 && (ascii(0, 6) === "GIF87a" || ascii(0, 6) === "GIF89a")) return "image/gif";
-  if (b.length >= 12 && ascii(0, 4) === "RIFF" && ascii(8, 12) === "WEBP") return "image/webp";
-  if (b.length >= 2 && ascii(0, 2) === "BM") return "image/bmp";
-  if (b.length >= 12 && ascii(4, 8) === "ftyp") {
-    const brand = ascii(8, 12);
-    if (brand === "avif" || brand === "avis") return "image/avif";
-    if (["heic", "heix", "hevc", "hevx", "heim", "heis"].includes(brand)) return "image/heic";
-    if (brand === "mif1" || brand === "msf1") return "image/heif";
-  }
-  return null;
-}
-
-/** Loại đã khai báo có khớp loại nhận dạng được không. HEIC, HEIF và AVIF dùng chung vỏ ISO-BMFF
- *  (nhãn "ftyp" thay đổi tuỳ máy) nên coi là một nhóm; nhóm này luôn cần bản hiển thị JPEG. */
-export function typeMatches(declared: string, sniffed: string | null): boolean {
-  if (!sniffed) return false;
-  const family = (t: string) => (["image/heic", "image/heif", "image/avif"].includes(t) ? "isobmff" : t);
-  return family(declared) === family(sniffed);
 }

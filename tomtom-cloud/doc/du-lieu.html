@@ -62,17 +62,17 @@ OR (date IS NULL AND lunar_day IS NOT NULL AND lunar_month IS NOT NULL
 <p>Trạng thái của một ảnh:</p>
 <pre><code>tạo (/photos/new)        has_original=0, is_active=0   &quot;Tải lên chưa xong&quot;
   └─ tải gốc             has_original=1
-       └─ (display/thumb)
+       └─ tải bản hiển thị has_display=1               &quot;Đã tắt&quot;
             └─ done      is_active=1                   &quot;Đang trình chiếu&quot;
                  ⇅ toggle is_active=0                  &quot;Đã tắt&quot;</code></pre>
-<p>Ảnh tải dở bị bỏ (đóng trình duyệt giữa chừng) vẫn hiện "Tải lên chưa xong"; người dùng xoá trên trang quản trị.</p></section>
+<p>Ảnh chưa có bản hiển thị luôn là "Tải lên chưa xong" và không bật được, với mọi loại ảnh. Ảnh tải dở bị bỏ (đóng trình duyệt giữa chừng) nằm lại trong danh sách; người dùng xoá trên trang quản trị.</p></section>
 <section id="bảng-meta"><h2>Bảng <code>meta</code></h2>
 <p>Một dòng <code>(&#x27;version&#x27;, n)</code>. Sáu trigger (<code>events_ins/upd/del</code>, <code>photos_ins/upd/del</code>) tăng <code>n</code> sau mỗi thay đổi. Pi so số này để biết khi nào cần tải lại (xem <a href="kien-truc.html#pi-biết-dữ-liệu-đổi-bằng-cách-nào">Kiến trúc</a>).</p></section>
 <section id="r2-bucket-tomtom-photos"><h2>R2: bucket <code>tomtom-photos</code></h2>
 <pre><code>photos/&lt;uuid&gt;/original      ảnh gốc, giữ nguyên để lưu trữ (content-type như lúc tải lên)
 photos/&lt;uuid&gt;/display.jpg   JPEG ~1600px, chất lượng 0,86
 photos/&lt;uuid&gt;/thumb.jpg     JPEG ~480px,  chất lượng 0,8</code></pre>
-<p>Xoá ảnh trên trang quản trị xoá cả ba object và dòng trong bảng. R2 chỉ giữ một bản: nên định kỳ sao lưu bucket (xem <a href="../README.md#sao-lưu">README dự án</a>).</p></section>
+<p>Xoá ảnh trên trang quản trị xoá cả ba object và dòng trong bảng. R2 chỉ giữ một bản: nên định kỳ sao lưu bucket (xem <a href="../README-vi.md#sao-lưu">README dự án</a>).</p></section>
 <section id="đổi-cấu-trúc-bảng"><h2>Đổi cấu trúc bảng</h2>
 <p>Chưa có hệ thống migration. Khi đổi <code>schema.sql</code>:</p>
 <ul><li><b>Máy local:</b> xoá bảng rồi chạy lại <code>npm run db:init:local</code> (mất dữ liệu thử).</li><li><b>Trên Cloudflare (khi đã có dữ liệu thật):</b> viết câu lệnh <code>ALTER TABLE</code> / tạo bảng mới rồi chép dữ liệu, chạy bằng <code>npx wrangler d1 execute tomtom --remote --file &lt;file&gt;.sql</code>. Nên <code>wrangler d1 export</code> trước.</li></ul></section>

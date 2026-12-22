@@ -60,6 +60,7 @@ ul,ol{margin:8px 0;padding-left:22px}li{margin:4px 0}
    ├─ almanac.rs     cách gọi ngày âm, nhãn ngày lễ
    ├─ date.rs        thứ, ngày dương
    ├─ photos.rs      cache ảnh
+   ├─ glass.rs       khung ảnh và tấm kính dưới đồng hồ
    ├─ slides.rs      trình chiếu
    ├─ demo.rs        dữ liệu mẫu
    └─ snapshot.rs    vẽ ra PNG, đo tốc độ</code></pre></section>
@@ -81,7 +82,7 @@ ul,ol{margin:8px 0;padding-left:22px}li{margin:4px 0}
 <section id="photosrs-slidesrs"><h2>photos.rs, slides.rs</h2>
 <p>Xem <a href="anh-va-cache.html">Ảnh và cache</a>.</p></section>
 <section id="demors"><h2>demo.rs</h2>
-<p><code>events()</code>: sự kiện mẫu cách hôm nay 0, 3, 9… ngày (số lượng theo <code>TOMTOM_DEMO_EVENTS</code>). <code>photos(dir)</code>: tạo vài ảnh màu chuyển sắc nếu thư mục chưa có.</p></section>
+<p><code>events(upcoming)</code>: sự kiện mẫu cách hôm nay 0, 3, 9… ngày (số lượng theo <code>TOMTOM_DEMO_EVENTS</code>); <code>events(true)</code> bỏ sự kiện hôm nay (<code>--demo-upcoming</code>). <code>photos(dir)</code>: tạo vài ảnh màu chuyển sắc nếu thư mục chưa có.</p></section>
 <section id="snapshotrs"><h2>snapshot.rs</h2>
 <p><code>run(cfg)</code>: dùng <code>MinimalSoftwareWindow</code> (không cần màn hình) để vẽ một khung 1920×1080 ra PNG. Lấy dữ liệu từ demo hoặc từ Worker. <code>--bench</code> vẽ lại toàn khung 30 lần và in thời gian trung bình.</p></section>
 <section id="chạy-test"><h2>Chạy test</h2>

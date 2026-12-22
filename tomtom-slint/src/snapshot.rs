@@ -1,4 +1,4 @@
-// Vẽ một khung hình 1920x1080 ra PNG bằng chính bộ vẽ CPU sẽ chạy trên Pi.
+// Vẽ một khung hình 1920x1080 ra PNG bằng bộ vẽ CPU của Slint (màn hình thật dùng GPU).
 // Dùng để xem giao diện mà không cần màn hình (ví dụ qua SSH vào Pi).
 
 use std::rc::Rc;
@@ -8,7 +8,7 @@ use slint::platform::software_renderer::{MinimalSoftwareWindow, RepaintBufferTyp
 use slint::platform::{Platform, WindowAdapter};
 use slint::{ComponentHandle, PhysicalSize, Rgb8Pixel};
 
-use crate::{api, demo, init_static, photos, set_events, slides, AppWindow, Config};
+use crate::{api, demo, init_static, photo_frame, photos, set_events, slides, AppWindow, Config};
 
 const W: u32 = 1920;
 const H: u32 = 1080;
@@ -27,7 +27,7 @@ pub fn run(cfg: &Config) -> anyhow::Result<()> {
     // Lấy dữ liệu trước (không có vòng lặp sự kiện trong chế độ này)
     let (events, first_photo) = if cfg.demo {
         let photos = demo::photos(&cfg.cache_dir.with_file_name("demo"))?;
-        (demo::events(), photos.into_iter().next())
+        (demo::events(cfg.demo_upcoming), photos.into_iter().next())
     } else {
         let (Some(url), Some(token)) = (&cfg.api_url, &cfg.device_token) else {
             anyhow::bail!("chưa đặt TOMTOM_API_URL / TOMTOM_DEVICE_TOKEN (hoặc dùng --demo)");
@@ -52,8 +52,8 @@ pub fn run(cfg: &Config) -> anyhow::Result<()> {
     app.set_fade_duration(0); // không vẽ giữa chừng hiệu ứng
     set_events(&app, events);
     if let Some(path) = first_photo {
-        let buffer = photos::load_display(&path).map_err(|e| anyhow!(e))?;
-        slides::show_buffer(&app, buffer);
+        let slide = photos::load_display(&path, photo_frame(&app)).map_err(|e| anyhow!(e))?;
+        slides::show(&app, slide);
     }
     app.show()?;
 

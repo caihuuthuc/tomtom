@@ -16,11 +16,14 @@ desktop = ["slint/backend-winit"]
 kiosk = ["slint/backend-linuxkms-noseat"]
 
 [dependencies]
-# Hiện dùng bộ vẽ bằng CPU (software renderer): nhẹ, không phụ thuộc GPU, và chỉ vẽ lại vùng thay đổi
-# (đồng hồ, danh sách sự kiện). Khi làm phát video sẽ chuyển sang bộ vẽ OpenGL trên GPU của Pi 4 (xem TODO).
+# Hai bộ vẽ, chọn lúc chạy bằng SLINT_BACKEND:
+#   - femtovg (mặc định): GPU qua OpenGL ES 2.0, để hiệu ứng mờ dần chạy mượt trên Pi.
+#     Không khởi tạo được GPU thì Slint tự chuyển sang bộ vẽ CPU.
+#   - software: CPU, chỉ vẽ lại vùng thay đổi. Chế độ --snapshot luôn dùng bộ vẽ này.
 slint = { version = "1.19", default-features = false, features = [
     "std",
     "compat-1-2",
+    "renderer-femtovg",
     "renderer-software",
     "software-renderer-systemfonts",
 ] }

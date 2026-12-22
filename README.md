@@ -1,63 +1,141 @@
-# tomtom: A Smart Calendar application written in Rust and Slint
+# tomtom
 
-Lịch thông minh treo tường cho Raspberry Pi 4: ảnh trình chiếu, đồng hồ, dương lịch,
-âm lịch và các sự kiện sắp tới (sinh nhật, giỗ theo âm lịch, lặp lại hằng năm).
+**English** | [Tiếng Việt](README-vi.md)
 
-- [tomtom-slint/](tomtom-slint/README.md): ứng dụng chạy trên Pi (Rust + Slint), build và cài đặt.
-- [tomtom-cloud/](tomtom-cloud/README.md): trang quản trị và API trên Cloudflare Workers
-  (D1 lưu sự kiện, R2 lưu ảnh). Thêm, sửa sự kiện và ảnh từ điện thoại; màn hình tự cập nhật.
+A smart wall calendar for the family, built for the Raspberry Pi Zero 2 W. The screen shows the time, the solar date,
+the Vietnamese lunar date, upcoming events and a photo slideshow. You manage events and photos from your phone
+through a private website.
+
+![The calendar screen with sample data](tomtom-slint/doc/img/man-hinh-warm.png)
+
+The interface and the detailed documentation are in Vietnamese.
+
+## Features
+
+- **Two calendars:** events can follow the solar or the lunar calendar (death anniversaries, lunar birthdays), once or every year.
+- **Countdown:** the next event is shown large with the number of days left. Events in the coming month are listed below it.
+- **"Mới" (new) label:** marks events added today or yesterday.
+- **Vietnamese calendar customs:** the solar date is red on Sundays and the lunar date is red on the three days of Tết. Special lunar days, such as the Mid-Autumn Festival, get a label.
+- **Photo slideshow:** the clock sits on a clear glass panel at the bottom of the photo.
+- **Works through network outages:** the screen keeps showing the events and photos it already has, then reconnects by itself.
+
+## How it works
 
 ```
- Điện thoại / máy tính ──► Cloudflare Access ──► Worker (tomtom-cloud) ──► D1 + R2
-                                                     ▲
- Raspberry Pi (tomtom-slint) ── hỏi mỗi 30 giây ─────┘
+ Phone / computer ──► Cloudflare Access ──► Worker (tomtom-cloud) ──► D1 + R2
+                                                ▲
+ Raspberry Pi (tomtom-slint) ── every 30 s ─────┘
 ```
 
-## Tài liệu
+| Folder | Contents |
+|---|---|
+| [tomtom-slint/](tomtom-slint/README.md) | The screen app, written in Rust with Slint. It draws straight to the display with the GPU and needs no browser or desktop environment. |
+| [tomtom-cloud/](tomtom-cloud/README.md) | The admin website and the API, on Cloudflare Workers. Events are stored in D1 and photos in R2. |
 
-Tài liệu HTML, mở thẳng bằng trình duyệt:
+When you change something on the admin website, the screen follows within about half a minute.
 
-- [tomtom-cloud/doc/index.html](tomtom-cloud/doc/index.html): kiến trúc, dữ liệu, API, bảo mật và kiểm tra dữ liệu, âm lịch, mã nguồn.
-- [tomtom-slint/doc/index.html](tomtom-slint/doc/index.html): kiến trúc, cấu hình, ảnh và cache, giao diện, mã nguồn, cài lên Pi.
-- [docs/lap-lai-va-am-lich.html](docs/lap-lai-va-am-lich.html): sự kiện lặp lại và âm lịch.
+## Run it on your computer
 
-## Chạy thử trên máy
+### Only the screen, with sample data
 
-Mỗi dòng chạy trong một cửa sổ terminal riêng, bắt đầu từ thư mục gốc:
+You need a recent stable version of Rust. No network or Cloudflare account is required.
 
 ```powershell
-cd tomtom-cloud; npm install; npm run db:init:local; npm run dev   # trang quản trị: http://127.0.0.1:8787
-cd tomtom-slint; cargo run                                          # màn hình lịch (cấu hình trong .env)
-cd tomtom-slint; cargo run -- --demo                                # màn hình lịch với dữ liệu mẫu
+cd tomtom-slint
+cargo run -- --demo
 ```
 
-## TODO:
+Use `--demo-upcoming` to see a next event that is 3 days away.
 
-### Chuyển sang Raspberry Pi 4 (đã chốt)
+### The whole system
 
-Pi 4 (2 GB là đủ) thay Pi Zero 2 W. Chủ yếu để phát video: giải mã phần cứng cả H.264 và HEVC (video iPhone),
-GPU đủ mạnh để Slint vẽ bằng OpenGL.
+You also need Node.js 20 or later.
 
-- [x] Sửa tài liệu và README đang ghi Pi Zero 2 W (tomtom-slint/README.md, tomtom-slint/doc).
-- [ ] Phần cứng: nguồn USB-C 5V 3A, cáp micro-HDMI, vỏ tản nhiệt nhôm (không dùng quạt cho đỡ ồn).
-- [ ] Build vẫn là aarch64 (`cross build … --features kiosk`), `tomtom.service` giữ nguyên; chạy thử trên Pi 4.
+1. Create `tomtom-cloud/.dev.vars`. The device token can be any string of at least 16 characters without spaces:
 
-### Phát video
+   ```
+   DEV_SKIP_ACCESS=1
+   DEVICE_TOKEN=<test token>
+   ```
 
-1. [ ] **Bản thử trên Pi 4 (làm trước):** phát một file H.264 và một file HEVC vào khung ảnh, đo khung/giây, CPU, RAM, nhiệt độ.
-   Kiểm tra GStreamer trên Raspberry Pi OS có dùng được bộ giải mã HEVC phần cứng không; nếu không, thử thư viện FFmpeg bản của Raspberry Pi.
-2. [ ] **Bộ vẽ GPU:** bật bộ vẽ OpenGL (femtovg) của Slint cho bản kiosk, kiểm tra lại toàn bộ giao diện và hiệu ứng.
-3. [ ] **Máy chủ (tomtom-cloud):**
-   - nhận MP4/MOV (H.264 hoặc HEVC), không chuyển định dạng, chỉ kiểm tra: loại file thật, độ dài ≤ 60 giây, dung lượng ≤ 100 MB;
-   - lưu loại `video` và thời lượng trong D1 (thêm cột cho bảng `photos` hoặc tạo bảng `media`), file trong R2;
-   - trình duyệt lấy ảnh bìa (khung đầu) làm ảnh nhỏ cho trang quản trị;
-   - `/api/state` trả thêm loại và thời lượng;
-   - giới hạn tổng dung lượng (R2 miễn phí 10 GB, chung với ảnh).
-4. [ ] **Pi (tomtom-slint):**
-   - giải mã phần cứng, thu nhỏ vừa khung 1340×1040, hiện trong `PhotoPanel`;
-   - trình chiếu: video phát hết rồi mới chuyển, không theo `TOMTOM_SLIDE_SECONDS`; mất tiếng (chưa phát âm thanh);
-   - cache video trên thẻ nhớ, có giới hạn tổng dung lượng, xoá video cũ khi đầy;
-   - video lỗi thì bỏ qua, chuyển sang mục kế tiếp.
-5. [ ] Cập nhật tài liệu (doc của cả hai dự án).
+2. Start the Worker, then open the admin website at <http://127.0.0.1:8787>:
 
-Còn để ngỏ: có phát tiếng không, độ dài tối đa, giới hạn tổng dung lượng video.
+   ```powershell
+   cd tomtom-cloud
+   npm install
+   npm run db:init:local
+   npm run dev
+   ```
+
+3. Create `tomtom-slint/.env` with the same token:
+
+   ```
+   TOMTOM_API_URL=http://127.0.0.1:8787
+   TOMTOM_DEVICE_TOKEN=<test token>
+   ```
+
+4. Start the screen in another terminal:
+
+   ```powershell
+   cd tomtom-slint
+   cargo run
+   ```
+
+### Run the tests
+
+```powershell
+cd tomtom-cloud; npm test
+cd tomtom-slint; cargo test
+```
+
+Each line starts from the repository root.
+
+## Install it for real
+
+1. **Server:** create the D1 database, the R2 bucket, the device token and the Cloudflare Access rules, then deploy the Worker.
+   You need a domain whose DNS is on Cloudflare. See [tomtom-cloud/README.md](tomtom-cloud/README.md).
+2. **Screen:** cross-compile for arm64, copy the app to the Pi and enable the systemd service.
+   See [tomtom-slint/README.md](tomtom-slint/README.md).
+
+Never commit `.env` or `.dev.vars`: they contain the device token.
+
+## Documentation
+
+These are HTML pages in Vietnamese. Download them and open them in a browser:
+
+- [tomtom-slint/doc/index.html](tomtom-slint/doc/index.html): architecture, configuration, photos and cache, interface, source code, installing on the Pi.
+- [tomtom-cloud/doc/index.html](tomtom-cloud/doc/index.html): architecture, data, API, security, lunar calendar, source code.
+- [docs/lap-lai-va-am-lich.html](docs/lap-lai-va-am-lich.html): repeating events and the lunar calendar.
+- [GLOSSARY.md](GLOSSARY.md): the terms used in this project.
+
+## Roadmap
+
+### First version: Raspberry Pi Zero 2 W, photos only
+
+- [x] Draw with the GPU (OpenGL ES 2.0, Slint's femtovg renderer).
+- [ ] Measure on the real device and compare GPU with CPU (see "Renderer" in [tomtom-slint/README.md](tomtom-slint/README.md)). Then run it for several days and watch RAM, CPU and temperature.
+- [ ] If the GPU is not smooth enough, set `TOMTOM_FADE_MS=0` to turn off the photo fade.
+
+### Next version: Raspberry Pi 4, with video
+
+The Pi 4 (2 GB is enough) decodes H.264 and HEVC (iPhone video) in hardware.
+
+- [ ] **Hardware:** 5V 3A USB-C power supply, micro-HDMI cable, fanless aluminium case.
+- [ ] **Build:** still aarch64 with `--features kiosk` and the same `tomtom.service`; test it on a Pi 4.
+- [ ] **Prototype, to do first:** play one H.264 file and one HEVC file in the photo panel and measure frame rate, CPU, RAM and temperature.
+  Check whether GStreamer on Raspberry Pi OS can use the hardware HEVC decoder; if not, try Raspberry Pi's build of FFmpeg.
+- [ ] **Interface:** check the whole interface and its animations again on the Pi 4.
+- [ ] **Server:**
+  - accept MP4 and MOV (H.264 or HEVC) without converting them; check the real file type, a length of at most 60 seconds and a size of at most 100 MB;
+  - store the type and duration in D1 (new columns in `photos` or a new `media` table) and the files in R2;
+  - let the browser use the first frame as the thumbnail;
+  - return the type and duration from `/api/state`;
+  - limit the total size (R2 has 10 GB free, shared with photos).
+- [ ] **Screen:**
+  - decode in hardware and scale to the 778×1048 photo panel;
+  - play each video to the end before moving on, ignoring `TOMTOM_SLIDE_SECONDS`, without sound for now;
+  - cache videos on the SD card with a size limit and delete old ones when it is full;
+  - skip broken videos and go on to the next item.
+- [ ] **Documentation:** update the docs of both projects.
+
+Still open: whether to play sound, the maximum length, and the total size limit for videos.

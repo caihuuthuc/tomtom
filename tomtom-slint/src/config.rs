@@ -7,6 +7,8 @@ use std::time::Duration;
 #[derive(Debug)]
 pub struct Config {
     pub demo: bool,
+    /// Dữ liệu mẫu không có sự kiện hôm nay (kéo theo `demo`).
+    pub demo_upcoming: bool,
     pub snapshot: Option<PathBuf>,
     pub bench: bool,
     pub api_url: Option<String>,
@@ -110,17 +112,18 @@ impl Config {
         let mut c = Checker { env, errors: Vec::new() };
 
         // Tham số dòng lệnh
-        let (mut demo, mut bench, mut snapshot) = (false, false, None);
+        let (mut demo, mut demo_upcoming, mut bench, mut snapshot) = (false, false, false, None);
         let mut it = args.into_iter();
         while let Some(a) = it.next() {
             match a.as_str() {
                 "--demo" => demo = true,
+                "--demo-upcoming" => (demo, demo_upcoming) = (true, true),
                 "--bench" => bench = true,
                 "--snapshot" => match it.next() {
                     Some(p) if !p.starts_with("--") && !p.trim().is_empty() => snapshot = Some(PathBuf::from(p)),
                     _ => c.errors.push("--snapshot cần đường dẫn file PNG, ví dụ --snapshot shot.png".into()),
                 },
-                other => c.errors.push(format!("tham số không hiểu: {other:?} (dùng --demo, --snapshot <file.png>, --bench)")),
+                other => c.errors.push(format!("tham số không hiểu: {other:?} (dùng --demo, --demo-upcoming, --snapshot <file.png>, --bench)")),
             }
         }
         if bench && snapshot.is_none() {
@@ -148,7 +151,7 @@ impl Config {
 
         // Thời gian
         let poll = c.number("TOMTOM_POLL_SECONDS", 30, 5, 3600, "giây");
-        let slide = c.number("TOMTOM_SLIDE_SECONDS", 5, 1, 3600, "giây");
+        let slide = c.number("TOMTOM_SLIDE_SECONDS", 15, 1, 3600, "giây");
         let fade = c.number("TOMTOM_FADE_MS", 1500, 0, 10_000, "mili giây");
 
         // Giao diện
@@ -175,6 +178,7 @@ impl Config {
         }
         Ok(Self {
             demo,
+            demo_upcoming,
             snapshot,
             bench,
             api_url,
@@ -215,6 +219,8 @@ mod tests {
         assert_eq!(c.poll, Duration::from_secs(30));
         assert!(load(&[], &[("TOMTOM_API_URL", "http://127.0.0.1:8787"), ("TOMTOM_DEVICE_TOKEN", TOKEN)]).is_ok());
         assert!(load(&["--demo", "--snapshot", "a.png", "--bench"], &[]).is_ok());
+        let c = load(&["--demo-upcoming"], &[]).unwrap();
+        assert!(c.demo && c.demo_upcoming);
     }
 
     #[test]

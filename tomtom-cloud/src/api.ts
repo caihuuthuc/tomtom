@@ -2,10 +2,11 @@
 //
 //   GET /api/version          -> { version }                (Pi hỏi định kỳ, rất rẻ)
 //   GET /api/state            -> { version, events, photos } (khi version đổi)
-//   GET /api/photos/:id       -> ảnh để hiển thị (bản ~1600px nếu có, không thì ảnh gốc)
+//   GET /api/photos/:id       -> ảnh để hiển thị (bản ~1600px)
 
 import { Env } from "./auth";
-import { activePhotos, allEvents, getPhoto, photoKey, version } from "./db";
+import { allEvents, version } from "./db";
+import { listSlides, PhotoError, readSlide } from "./photos";
 
 const json = (data: unknown, status = 200) =>
   new Response(JSON.stringify(data), {
@@ -21,7 +22,7 @@ export async function handleApi(req: Request, env: Env, path: string): Promise<R
   }
 
   if (path === "/api/state") {
-    const [v, events, photos] = await Promise.all([version(env.DB), allEvents(env.DB), activePhotos(env.DB)]);
+    const [v, events, photos] = await Promise.all([version(env.DB), allEvents(env.DB), listSlides(env)]);
     return json({
       version: v,
       events: events.map((e) => ({
@@ -32,29 +33,27 @@ export async function handleApi(req: Request, env: Env, path: string): Promise<R
         lunar_month: e.lunar_month,
         lunar_year: e.lunar_year,
         is_recurring: e.is_recurring === 1,
+        created_at: e.created_at,
       })),
-      photos: photos.map((p) => ({
-        id: p.id,
-        // Pi dùng chuỗi này để biết ảnh trong cache còn đúng không
-        rev: `${p.updated_at}|${p.has_display ? "d" : "o"}`,
-      })),
+      photos, // { id, rev }: Pi dùng rev để biết ảnh trong cache còn đúng không
     });
   }
 
   const m = path.match(/^\/api\/photos\/(\d+)$/);
   if (m) {
-    const photo = await getPhoto(env.DB, Number(m[1]));
-    if (!photo || !photo.is_active) return json({ error: "not found" }, 404);
-    const key = photo.has_display ? photoKey(photo, "display") : photoKey(photo, "original");
-    const obj = await env.PHOTOS.get(key);
-    if (!obj) return json({ error: "not found" }, 404);
-    return new Response(obj.body, {
-      headers: {
-        "content-type": photo.has_display ? "image/jpeg" : photo.content_type,
-        "content-length": String(obj.size),
-        "cache-control": "private, no-store",
-      },
-    });
+    try {
+      const { type, object } = await readSlide(env, Number(m[1]));
+      return new Response(object.body, {
+        headers: {
+          "content-type": type,
+          "content-length": String(object.size),
+          "cache-control": "private, no-store",
+        },
+      });
+    } catch (e) {
+      if (!(e instanceof PhotoError)) throw e;
+      return json({ error: "not found" }, e.status);
+    }
   }
 
   return json({ error: "not found" }, 404);

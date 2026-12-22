@@ -16,20 +16,21 @@ async function call(method, url, body, type) {
 }
 document.getElementById('files').addEventListener('change', async (ev) => {
   const files = [...ev.target.files];
-  const types = ['image/jpeg','image/png','image/webp','image/gif','image/bmp','image/heic','image/heif','image/avif'];
+  // Loại và dung lượng được nhận do máy chủ đặt (photos.ts)
+  const types = ev.target.dataset.types.split(' '), max = Number(ev.target.dataset.max);
   let done = 0, failed = 0; const errors = [];
   for (const f of files) {
     $p.textContent = 'Đang tải ' + (done + failed + 1) + '/' + files.length + ': ' + f.name;
     if (!types.includes(f.type)) { failed++; errors.push(f.name + ': không phải ảnh được hỗ trợ'); continue; }
-    if (f.size > 50 * 1024 * 1024) { failed++; errors.push(f.name + ': lớn hơn 50 MB'); continue; }
+    if (f.size > max) { failed++; errors.push(f.name + ': lớn hơn ' + max / 1048576 + ' MB'); continue; }
     try {
-      const meta = { name: f.name, type: f.type || 'application/octet-stream', size: f.size };
+      const meta = { name: f.name, type: f.type, size: f.size };
       const { id } = await (await call('POST', '/photos/new', JSON.stringify(meta), 'application/json')).json();
       await call('PUT', '/photos/' + id + '/original', f, meta.type);
       try {
         await call('PUT', '/photos/' + id + '/display', await jpeg(f, 1600, 0.86), 'image/jpeg');
         await call('PUT', '/photos/' + id + '/thumb', await jpeg(f, 480, 0.8), 'image/jpeg');
-      } catch (e) { console.warn('Không tạo được bản thu nhỏ, màn hình sẽ dùng ảnh gốc', e); }
+      } catch (e) { console.warn('Không tạo được bản hiển thị hoặc ảnh nhỏ', e); }
       await call('POST', '/photos/' + id + '/done');
       done++;
     } catch (e) { failed++; errors.push(f.name + ': ' + e.message); }

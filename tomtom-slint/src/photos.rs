@@ -8,7 +8,8 @@ use std::path::{Path, PathBuf};
 
 use image::imageops::FilterType;
 use image::{DynamicImage, ImageDecoder, ImageReader};
-use slint::{Rgb8Pixel, SharedPixelBuffer};
+
+use crate::glass::{self, Frame, Slide};
 
 /// Kích thước tối đa của ảnh trong cache: khung slideshow ở 1920x1080
 /// là 1920 - 520 (sidebar) - 3*20 (khoảng cách) = 1340 x 1040.
@@ -94,9 +95,8 @@ pub async fn prune_cache(cache_dir: &Path, keep: &[i64]) {
     }
 }
 
-/// Đọc ảnh đã cache thành buffer cho Slint (gọi ở thread nền).
-pub fn load_display(path: &Path) -> Result<SharedPixelBuffer<Rgb8Pixel>, String> {
+/// Đọc ảnh đã cache thành khung ảnh cho Slint (gọi ở thread nền).
+pub fn load_display(path: &Path, frame: Frame) -> Result<Slide, String> {
     let img = image::open(path).map_err(|e| format!("{}: {e}", path.display()))?;
-    let rgb = img.to_rgb8();
-    Ok(SharedPixelBuffer::clone_from_slice(rgb.as_raw(), rgb.width(), rgb.height()))
+    Ok(glass::compose(&img, frame))
 }
