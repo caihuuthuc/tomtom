@@ -63,7 +63,7 @@ trình chiếu   → mỗi lần chuyển ảnh đọc lại file cache (~4 MB k
 <p>Loại ảnh Pi đọc được: JPEG, PNG, WebP, GIF, BMP. Máy chủ luôn trả bản JPEG do trình duyệt tạo.</p></section>
 <section id="trình-chiếu"><h2>Trình chiếu</h2>
 <p>Mã: <code>src/slides.rs</code>.</p>
-<ul><li>Giữ danh sách đường dẫn, không giữ ảnh. Trong RAM chỉ có 2 ảnh: đang hiện và ảnh trước (cho hiệu ứng mờ dần).</li><li><code>advance</code> (theo timer): giải mã ảnh kế ở thread nền. Đang giải mã dở thì bỏ qua nhịp đó.</li><li><code>generation</code>: tăng mỗi khi danh sách ảnh đổi; kết quả giải mã của danh sách cũ bị bỏ.</li><li><code>show_buffer</code>: đặt ảnh vào khung đang ẩn (<code>slide-a</code> hoặc <code>slide-b</code>) rồi đổi <code>show-a</code>; Slint tự làm hiệu ứng mờ dần trong <code>TOMTOM_FADE_MS</code>.</li><li>Danh sách rỗng → giao diện hiện "Thêm ảnh để trình chiếu".</li></ul></section>
+<ul><li>Giữ danh sách đường dẫn, không giữ ảnh. Trong RAM chỉ có 2 ảnh: đang hiện và ảnh trước (cho hiệu ứng mờ dần).</li><li><code>advance</code> (theo timer): giải mã ảnh kế ở thread nền. Đang giải mã dở thì bỏ qua nhịp đó.</li><li><code>generation</code>: tăng mỗi khi danh sách ảnh đổi; kết quả giải mã của danh sách cũ bị bỏ.</li><li><code>load_display</code>: đọc ảnh, cắt vừa khung và vẽ sẵn tấm kính đồng hồ (<code>src/glass.rs</code>), một lần mỗi ảnh.</li><li><code>show</code>: đặt ảnh vào khung đang ẩn (<code>slide-a</code> hoặc <code>slide-b</code>) rồi đổi <code>show-a</code>; Slint tự làm hiệu ứng mờ dần trong <code>TOMTOM_FADE_MS</code>.</li><li>Danh sách rỗng → giao diện hiện "Thêm ảnh để trình chiếu".</li></ul></section>
 </main>
 </div>
 </body>

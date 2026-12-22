@@ -57,7 +57,7 @@ ul,ol{margin:8px 0;padding-left:22px}li{margin:4px 0}
 ├─ tomtom-slint     file chạy
 └─ .env             TOMTOM_API_URL, TOMTOM_DEVICE_TOKEN, …</code></pre>
 <p><code>.env</code> chứa khoá thiết bị: nên <code>chmod 600 .env</code>.</p>
-<p>Thư viện cần có trên Pi (thường có sẵn trên Raspberry Pi OS): <code>libinput10</code>, <code>libxkbcommon0</code>, <code>libgbm1</code>, <code>libegl1</code>, <code>libgles2</code>, <code>libgl1-mesa-dri</code>, <code>libdrm2</code>, <code>libfontconfig1</code>. Nên cài font: <code>fonts-inter</code>, <code>fonts-noto-core</code> (cho bảng màu heritage).</p>
+<p>Thư viện cần có trên Pi (thường có sẵn trên Raspberry Pi OS): <code>libinput10</code>, <code>libxkbcommon0</code>, <code>libgbm1</code>, <code>libegl1</code>, <code>libgles2</code>, <code>libgl1-mesa-dri</code>, <code>libdrm2</code>, <code>libfontconfig1</code>. Font đã nhúng trong app, không cần cài.</p>
 <p>App mặc định vẽ bằng GPU. Nếu log không có dòng <code>Using FemtoVG OpenGL renderer</code> thì app đang vẽ bằng CPU; khi đó nên đặt <code>TOMTOM_FADE_MS=0</code> trên Pi Zero 2 W.</p></section>
 <section id="chạy-tự-động-bằng-systemd"><h2>Chạy tự động bằng systemd</h2>
 <p><code>tomtom.service</code> là file mẫu:</p>

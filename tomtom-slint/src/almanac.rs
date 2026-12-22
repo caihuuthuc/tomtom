@@ -10,15 +10,14 @@ pub fn lunar_month_name(month: u32) -> String {
     }
 }
 
-/// "Mùng 5 tháng 11", "Rằm tháng Giêng", "23 tháng Chạp"
-pub fn lunar_full(lunar: &LunarDate) -> String {
-    let day = match lunar.day {
-        d @ 1..=10 => format!("Mùng {d}"),
-        15 => "Rằm".into(),
-        d => d.to_string(),
-    };
-    let leap = if lunar.leap { " nhuận" } else { "" };
-    format!("{day} tháng {}{leap}", lunar_month_name(lunar.month))
+/// "tháng 11", "tháng Giêng", "tháng 6 nhuận"
+pub fn lunar_month(lunar: &LunarDate) -> String {
+    format!("tháng {}{}", lunar_month_name(lunar.month), if lunar.leap { " nhuận" } else { "" })
+}
+
+/// Mùng 1 đến mùng 3 tháng Giêng
+pub fn is_tet(lunar: &LunarDate) -> bool {
+    !lunar.leap && lunar.month == 1 && lunar.day <= 3
 }
 
 /// Ghi chú cho những ngày âm lịch đặc biệt; rỗng nếu không có.
@@ -52,8 +51,11 @@ mod tests {
     #[test]
     fn lunar_names() {
         let l = convert_solar_to_lunar(10, 2, 2024).unwrap();
-        assert_eq!(lunar_full(&l), "Mùng 1 tháng Giêng");
+        assert_eq!(lunar_month(&l), "tháng Giêng");
         assert_eq!(lunar_tag(&l), "Tết Nguyên Đán");
+        assert!(is_tet(&l));
+        assert!(is_tet(&convert_solar_to_lunar(12, 2, 2024).unwrap()));
+        assert!(!is_tet(&convert_solar_to_lunar(13, 2, 2024).unwrap()));
     }
 
     #[test]
@@ -61,7 +63,7 @@ mod tests {
         // 25/7/2025 là mùng 1 tháng 6 nhuận năm Ất Tỵ
         let l = convert_solar_to_lunar(25, 7, 2025).unwrap();
         assert!(l.leap);
-        assert_eq!(lunar_full(&l), "Mùng 1 tháng 6 nhuận");
+        assert_eq!(lunar_month(&l), "tháng 6 nhuận");
         assert_eq!(lunar_tag(&l), "Ngày Sóc • Đầu tháng");
     }
 }

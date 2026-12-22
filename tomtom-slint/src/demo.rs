@@ -1,4 +1,4 @@
-// Dữ liệu mẫu để chạy thử giao diện không cần mạng: `--demo`.
+// Dữ liệu mẫu để chạy thử giao diện không cần mạng: `--demo`, `--demo-upcoming`.
 
 use std::path::{Path, PathBuf};
 
@@ -8,7 +8,8 @@ use image::{Rgb, RgbImage};
 use crate::EventRow;
 
 /// Số sự kiện mẫu lấy từ TOMTOM_DEMO_EVENTS (mặc định 6) để thử danh sách tự trượt.
-pub fn events() -> Vec<EventRow> {
+/// `upcoming`: bỏ sự kiện hôm nay, sự kiện tiếp theo còn 3 ngày.
+pub fn events(upcoming: bool) -> Vec<EventRow> {
     let today = crate::today();
     let count = std::env::var("TOMTOM_DEMO_EVENTS").ok().and_then(|v| v.parse().ok()).unwrap_or(6);
     [
@@ -22,6 +23,7 @@ pub fn events() -> Vec<EventRow> {
         (30, "Dọn dẹp nhà cửa đón Tết"),
     ]
     .iter()
+    .skip(upcoming as usize)
     .take(count)
     .map(|(offset, title)| EventRow {
         is_new: *offset == 9, // để xem thử nhãn "Mới"

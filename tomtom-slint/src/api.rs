@@ -160,7 +160,7 @@ pub fn event_row(title: &str, date: NaiveDate, today: NaiveDate) -> EventRow {
         short_date: SharedString::from(short_date),
         countdown: SharedString::from(countdown),
         lunar: SharedString::from(lunar),
-        is_today: days_left == 0,
+        days_left: days_left as i32,
         is_new: false,
     }
 }

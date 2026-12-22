@@ -1,8 +1,15 @@
-// Giao diện lịch thông minh, theo bản thiết kế D:\smart_calendar.html ("Bố cục 2 cột tinh tế"):
-//   - cột trái (5/12): ảnh
-//   - cột phải (7/12): đồng hồ + dương lịch, thẻ âm lịch + tiết khí, thẻ sự kiện tiếp theo
-// Hai bảng màu: "warm" (Tối giản, xanh rêu) và "heritage" (Cổ điển, đỏ son), chọn bằng TOMTOM_THEME.
-// Kích thước chữ được phóng to so với bản thiết kế để đọc từ xa trên màn 1920x1080.
+// Giao diện lịch treo tường, kiểu lịch bloc:
+//   - bên trái: ảnh, đồng hồ trên tấm kính
+//   - bên phải: một tờ lịch gồm ngày dương và ngày âm, dải màu báo sự kiện tiếp theo, rồi các sự kiện sau
+// Hai bảng màu: "warm" (xanh lá) và "heritage" (xanh chàm), chọn bằng TOMTOM_THEME.
+// Màu đỏ chỉ dùng cho ngày dương vào Chủ Nhật và ngày âm trong ba ngày Tết. Cỡ chữ lớn để đọc từ xa trên màn 1920x1080.
+
+// Font nhúng trong app nên PC và Pi hiện chữ giống nhau (giấy phép OFL)
+import "fonts/BeVietnamPro-Regular.ttf";
+import "fonts/BeVietnamPro-Medium.ttf";
+import "fonts/BeVietnamPro-SemiBold.ttf";
+import "fonts/BeVietnamPro-Bold.ttf";
+import "fonts/NotoSerif.ttf";
 
 export struct EventRow {
     title: string,
@@ -10,36 +17,28 @@ export struct EventRow {
     short-date: string,   // "16/12"
     countdown: string,    // "Hôm nay", "Ngày mai", "Còn 3 ngày"
     lunar: string,        // "8/11"
-    is-today: bool,
+    days-left: int,       // 0 là hôm nay
     is-new: bool,         // vừa thêm: hiện nhãn "Mới"
 }
 
 export global Theme {
     in-out property <bool> heritage: false;
+    in-out property <bool> sunday: false;
+    in-out property <bool> tet: false;
 
-    // Nền phủ kín màn hình: xanh rêu rất nhạt (warm) / cát nhạt (heritage), để các khối trắng nổi lên
-    out property <color> bg-app: heritage ? #EBDFD0 : #E3EAE5;
+    // Màu chủ đạo, cũng là màu nền quanh ảnh và tờ lịch
+    out property <color> accent: heritage ? #2B4568 : #1F5A46;
+    out property <color> red: #A92A22;
+    out property <color> solar-day: sunday ? red : accent;       // chữ ngày dương
+    out property <color> lunar-day: tet ? red : text-primary;    // chữ ngày âm
+    out property <color> accent-text: #FFFFFF;
     out property <color> bg-card: heritage ? #FCF9F2 : #FFFFFF;
-    out property <color> bg-card-subtle: heritage ? #F0E9DC : #F4F1EA;
-    out property <color> border: heritage ? #A8382B26 : #2E5A4C1F;
+    out property <color> bg-card-subtle: heritage ? #F0E9DC : #EEF1EC;
+    out property <color> border: heritage ? #DDD3C2 : #D3DAD5;
     out property <color> text-primary: heritage ? #2A1E1A : #1B2420;
-    out property <color> text-secondary: heritage ? #63514A : #53615B;
-    out property <color> text-muted: heritage ? #92817A : #828E89;
-    out property <color> accent: heritage ? #A8382B : #2E5A4C;
-    out property <color> accent-soft: heritage ? #A8382B1A : #2E5A4C1A;
-    out property <color> accent-text: heritage ? #FCF9F2 : #FFFFFF;
-    out property <color> lunar-badge-bg: heritage ? #A8382B1A : #EAE6DC;
-    out property <color> lunar-badge-text: heritage ? #A8382B : #2E5A4C;
-    out property <color> shadow: heritage ? #2A1E1A17 : #1B242014;
-    // Font tiêu đề; nếu máy chưa cài thì Slint dùng font mặc định
-    out property <string> display-font: heritage ? "Noto Serif" : "Plus Jakarta Sans";
-}
-
-component Card inherits Rectangle {
-    background: Theme.bg-card;
-    border-color: Theme.border;
-    border-width: 1px;
-    border-radius: 36px;
+    out property <color> text-secondary: heritage ? #63514A : #4B5953;
+    // Font cho số và tiêu đề
+    out property <string> display-font: "Noto Serif";
 }
 
 component Pill inherits Rectangle {
@@ -60,12 +59,6 @@ component Pill inherits Rectangle {
     }
 }
 
-component Caps inherits Text {
-    font-size: 24px;
-    font-weight: 600;
-    letter-spacing: 3px;
-}
-
 // ---------------------------------------------------------------- Cột ảnh
 
 component PhotoPanel inherits Rectangle {
@@ -74,7 +67,10 @@ component PhotoPanel inherits Rectangle {
     in property <bool> show-a;
     in property <bool> has-slides;
     in property <duration> fade-duration;
-    in property <bool> contain;
+    in property <string> hours;
+    in property <string> minutes;
+    in property <string> seconds;
+    in property <bool> glass-bright;
     in property <string> status;
 
     border-radius: 30px;
@@ -88,32 +84,70 @@ component PhotoPanel inherits Rectangle {
             text: "Chưa có ảnh";
             font-family: Theme.display-font;
             font-size: 44px;
-            color: Theme.text-muted;
+            color: Theme.text-secondary;
             horizontal-alignment: center;
         }
         Text {
             text: "Thêm ảnh để trình chiếu";
             font-size: 28px;
-            color: Theme.text-muted;
+            color: Theme.text-secondary;
             horizontal-alignment: center;
         }
     }
 
     Image {
+        y: parent.height - self.height;
         width: parent.width;
-        height: parent.height;
+        height: 1048px;
         source: root.slide-a;
-        image-fit: root.contain ? ImageFit.contain : ImageFit.cover;
+        image-fit: ImageFit.cover;
         opacity: root.show-a ? 1 : 0;
         animate opacity { duration: root.fade-duration; easing: ease-in-out; }
     }
     Image {
+        y: parent.height - self.height;
         width: parent.width;
-        height: parent.height;
+        height: 1048px;
         source: root.slide-b;
-        image-fit: root.contain ? ImageFit.contain : ImageFit.cover;
+        image-fit: ImageFit.cover;
         opacity: root.show-a ? 0 : 1;
         animate opacity { duration: root.fade-duration; easing: ease-in-out; }
+    }
+
+    // Đồng hồ trên tấm kính. Kính đã nằm sẵn trong ảnh (src/glass.rs, cùng vị trí và kích thước);
+    // chưa có ảnh thì dùng một khối nền thường.
+    glass := Rectangle {
+        x: 28px;
+        y: parent.height - 228px;   // neo theo đáy như ảnh, để vẫn khớp khi cửa sổ thấp hơn 1080
+        width: 722px;
+        height: 200px;
+        border-radius: 60px;
+        background: root.has-slides ? transparent : Theme.bg-card;
+        border-width: root.has-slides ? 0px : 1px;
+        border-color: Theme.border;
+
+        property <length> baseline: (self.height + clock.font-metrics.cap-height) / 2;
+        property <color> ink: !root.has-slides ? Theme.text-primary : root.glass-bright ? #1B2420 : #FFFFFF;
+        animate ink { duration: root.fade-duration; easing: ease-in-out; }
+
+        // Giờ và giây chung một chân chữ. Chỗ của giây cố định theo "00" để giờ không xê dịch mỗi giây.
+        clock := Text {
+            x: (parent.width - self.preferred-width - 14px - sec-box.preferred-width) / 2;
+            y: glass.baseline - self.font-metrics.ascent;
+            text: root.hours + ":" + root.minutes;
+            font-size: 160px;
+            font-weight: 600;
+            letter-spacing: -6px;
+            color: glass.ink;
+        }
+        sec-box := Text { visible: false; text: "00"; font-size: 58px; }
+        Text {
+            x: clock.x + clock.preferred-width + 14px;
+            y: glass.baseline - self.font-metrics.ascent;
+            text: root.seconds;
+            font-size: 58px;
+            color: glass.ink;
+        }
     }
 
     // Thông báo trạng thái (mất kết nối…): huy hiệu mờ ở góc trên như huy hiệu thời tiết của bản thiết kế
@@ -137,196 +171,232 @@ component PhotoPanel inherits Rectangle {
     }
 }
 
-// ---------------------------------------------------------------- Khối 1: giờ + dương lịch + âm lịch (một thẻ)
+// ---------------------------------------------------------------- Tờ lịch: ngày dương (trái), ngày âm (phải)
 
-component DateCard inherits Card {
-    in property <string> hours;
-    in property <string> minutes;
-    in property <string> seconds;
+component DateBlock inherits Rectangle {
     in property <string> weekday;
-    in property <string> solar-date;
-    in property <string> lunar-short;
-    in property <string> lunar-text;   // "Mùng 5 tháng 11 năm Bính Ngọ"
+    in property <string> solar-day;
+    in property <string> solar-month;  // "Tháng 12 năm 2026"
+    in property <string> lunar-day;
+    in property <string> lunar-month;  // "tháng 11", "tháng 6 nhuận"
+    in property <string> lunar-year;   // "năm Bính Ngọ"
     in property <string> lunar-tag;
 
-    VerticalLayout {
-        padding-left: 36px;
-        padding-right: 36px;
-        padding-top: 14px;
-        padding-bottom: 36px;
-        alignment: center;
-        spacing: 56px;
-
-        // Giờ + thứ, ngày dương lịch
-        HorizontalLayout {
-            alignment: space-between;
-            // Hộp chữ 200px có khoảng trống lớn phía trên (chỗ cho dấu) và phía dưới (chân chữ g, y).
-            // Chữ số không cần nên cắt bớt: khung chỉ cao bằng phần chữ số, chữ được dịch lên.
-            clock-box := Rectangle {
-                property <length> fs: 200px;
-                width: clock.preferred-width + 12px + sec.preferred-width;
-                height: fs * 0.74;
-                clock := Text {
-                    x: 0px;
-                    y: -clock-box.fs * 0.245;
-                    text: root.hours + ":" + root.minutes;
-                    font-family: Theme.display-font;
-                    font-size: clock-box.fs;
-                    font-weight: 700;
-                    letter-spacing: -4px;
-                    color: Theme.text-primary;
-                }
-                sec := Text {
-                    x: clock.preferred-width + 12px;
-                    // đặt chân chữ giây ngang chân chữ giờ
-                    y: parent.height - self.font-size * 0.97;
-                    text: root.seconds;
-                    font-size: 60px;
-                    font-weight: 500;
-                    color: Theme.text-muted;
-                }
-            }
-            VerticalLayout {
-                alignment: center;
-                spacing: 4px;
-                Text {
-                    text: root.weekday;
-                    font-family: Theme.display-font;
-                    font-size: 68px;
-                    font-weight: 600;
-                    color: Theme.text-primary;
-                    horizontal-alignment: right;
-                }
-                Text {
-                    text: root.solar-date;
-                    font-size: 40px;
-                    font-weight: 500;
-                    color: Theme.text-secondary;
-                    horizontal-alignment: right;
-                }
-            }
+    // Số ngày cao gần hết khối, nên đặt vị trí theo chân chữ thay vì theo hộp chữ
+    solar := Rectangle {
+        x: 0px;
+        width: 610px;
+        Text {
+            y: 28px;
+            width: parent.width;
+            text: root.solar-month;
+            font-size: 38px;
+            font-weight: 600;
+            color: Theme.solar-day;
+            horizontal-alignment: center;
         }
-
-        // Âm lịch: cả dòng nằm trong một card màu chủ đạo
-        Rectangle {
-            border-radius: 34px;
-            background: Theme.accent;
-            HorizontalLayout {
-                padding: 14px;
-                padding-right: 36px;
-                spacing: 26px;
-                VerticalLayout {
-                    alignment: center;
-                    Rectangle {
-                        width: 112px;
-                        height: 112px;
-                        border-radius: 24px;
-                        background: Theme.accent-text.transparentize(85%);
-                        VerticalLayout {
-                            alignment: center;
-                            spacing: 0px;
-                            Text {
-                                text: "ÂM";
-                                font-family: Theme.display-font;
-                                font-size: 22px;
-                                letter-spacing: 2px;
-                                color: Theme.accent-text.transparentize(25%);
-                                horizontal-alignment: center;
-                            }
-                            Text {
-                                text: root.lunar-short;
-                                font-family: Theme.display-font;
-                                font-size: 56px;
-                                font-weight: 700;
-                                color: Theme.accent-text;
-                                horizontal-alignment: center;
-                            }
-                        }
-                    }
-                }
-                VerticalLayout {
-                    alignment: center;
-                    spacing: 10px;
-                    horizontal-stretch: 1;
-                    Text {
-                        text: root.lunar-text;
-                        font-family: Theme.display-font;
-                        font-size: 52px;
-                        font-weight: 600;
-                        color: Theme.accent-text;
-                        overflow: elide;
-                    }
-                    if root.lunar-tag != "": HorizontalLayout {
-                        alignment: start;
-                        Pill {
-                            text: root.lunar-tag;
-                            fg: Theme.accent;
-                            background: Theme.accent-text;
-                            font-size: 26px;
-                        }
-                    }
-                }
+        Text {
+            y: 304px - self.font-metrics.ascent;
+            width: parent.width;
+            text: root.solar-day;
+            font-family: Theme.display-font;
+            font-size: 280px;
+            font-weight: 700;
+            letter-spacing: -8px;
+            color: Theme.solar-day;
+            horizontal-alignment: center;
+        }
+        Text {
+            y: 382px - self.font-metrics.ascent;
+            width: parent.width;
+            text: root.weekday;
+            font-family: Theme.display-font;
+            font-size: 56px;
+            font-weight: 700;
+            color: Theme.solar-day;
+            horizontal-alignment: center;
+        }
+    }
+    Rectangle {
+        x: solar.width;
+        y: 44px;
+        width: 2px;
+        height: parent.height - 88px;
+        background: Theme.border;
+    }
+    VerticalLayout {
+        x: solar.width;
+        y: 0px;
+        width: parent.width - solar.width;
+        height: parent.height;
+        alignment: center;
+        Text {
+            text: "Âm lịch";
+            font-size: 34px;
+            color: Theme.text-secondary;
+            horizontal-alignment: center;
+        }
+        Text {
+            text: root.lunar-day;
+            font-family: Theme.display-font;
+            font-size: 116px;
+            font-weight: 700;
+            color: Theme.lunar-day;
+            horizontal-alignment: center;
+            height: 128px;
+            vertical-alignment: center;
+        }
+        Text {
+            text: root.lunar-month;
+            font-size: 42px;
+            font-weight: 600;
+            color: Theme.lunar-day;
+            horizontal-alignment: center;
+        }
+        Text {
+            text: root.lunar-year;
+            font-size: 38px;
+            color: Theme.text-secondary;
+            horizontal-alignment: center;
+        }
+        if root.lunar-tag != "": HorizontalLayout {
+            alignment: center;
+            padding-top: 14px;
+            Pill {
+                text: root.lunar-tag;
+                fg: Theme.accent-text;
+                background: Theme.tet ? Theme.red : Theme.accent;
+                font-size: 26px;
             }
         }
     }
 }
 
-// ---------------------------------------------------------------- Khối 3: sự kiện
+// ---------------------------------------------------------------- Sự kiện
 
 component NewBadge inherits Pill {
     text: "Mới";
     fg: Theme.accent-text;
     background: Theme.accent;
     font-size: 24px;
+    border-radius: 10px;
+}
+
+// Dải màu: sự kiện tiếp theo
+component NextBand inherits Rectangle {
+    in property <bool> has-next;
+    in property <EventRow> next;
+    background: Theme.accent;
+
+    HorizontalLayout {
+        padding-left: 48px;
+        padding-right: 48px;
+        padding-top: 18px;
+        padding-bottom: 22px;
+        spacing: 36px;
+
+        if root.has-next: VerticalLayout {
+            horizontal-stretch: 1;
+            alignment: center;
+            Text {
+                text: root.next.title;
+                font-family: Theme.display-font;
+                font-size: 60px;
+                font-weight: 700;
+                color: Theme.accent-text;
+                wrap: word-wrap;
+                overflow: elide;
+                // tên quá dài phải canh trên, nếu không sẽ hiện đoạn cuối thay vì đoạn đầu
+                vertical-alignment: self.preferred-height > 172px ? top : center;
+                height: min(self.preferred-height, 172px);  // tối đa 2 dòng
+            }
+            HorizontalLayout {
+                spacing: 24px;
+                alignment: start;
+                if root.next.is-new: VerticalLayout {
+                    alignment: center;
+                    NewBadge { fg: Theme.accent; background: Theme.accent-text; }
+                }
+                Text { text: root.next.date-label; font-size: 36px; font-weight: 500; color: Theme.accent-text; }
+                Text { text: "Âm " + root.next.lunar; font-size: 36px; color: Theme.accent-text; }
+            }
+        }
+        // Đếm ngược: số thật lớn; hôm nay và ngày mai thì ghi bằng chữ
+        if root.has-next && root.next.days-left > 1: VerticalLayout {
+            alignment: center;
+            Text { text: "Còn"; font-size: 32px; color: Theme.accent-text; horizontal-alignment: center; }
+            Text {
+                text: root.next.days-left;
+                font-family: Theme.display-font;
+                font-size: 92px;
+                font-weight: 700;
+                color: Theme.accent-text;
+                horizontal-alignment: center;
+                vertical-alignment: center;
+                height: 82px;
+            }
+            Text { text: "ngày"; font-size: 32px; color: Theme.accent-text; horizontal-alignment: center; }
+        }
+        if root.has-next && root.next.days-left <= 1: Text {
+            text: root.next.countdown;
+            font-family: Theme.display-font;
+            font-size: 54px;
+            font-weight: 700;
+            color: Theme.accent-text;
+            vertical-alignment: center;
+        }
+
+        if !root.has-next: Text {
+            text: "Chưa có sự kiện sắp tới";
+            font-family: Theme.display-font;
+            font-size: 48px;
+            font-weight: 600;
+            color: Theme.accent-text;
+            vertical-alignment: center;
+        }
+    }
 }
 
 component LaterRow inherits Rectangle {
     in property <EventRow> ev;
-    height: 92px;
-    border-radius: 28px;
-    background: Theme.bg-card-subtle;
-    border-width: 1px;
-    border-color: Theme.border;
+    in property <bool> line: true;
+
+    if root.line: Rectangle { y: 2px; height: 2px; background: Theme.border; }
 
     HorizontalLayout {
-        padding-left: 24px;
-        padding-right: 24px;
         spacing: 16px;
-        // Số ngày còn lại ở đầu dòng
         Text {
-            text: ev.countdown;
-            font-size: 32px;
+            text: ev.short-date;
+            font-family: Theme.display-font;
+            font-size: 38px;
             font-weight: 700;
             color: Theme.accent;
             vertical-alignment: center;
-            min-width: 200px;
+            width: 134px;
         }
         if ev.is-new: VerticalLayout {
             alignment: center;
             NewBadge { }
         }
-        Text {
-            text: ev.title;
-            font-size: 34px;
-            font-weight: 500;
-            color: Theme.text-primary;
-            overflow: elide;
+        VerticalLayout {
+            alignment: center;
             horizontal-stretch: 1;
-            vertical-alignment: center;
+            Text {
+                text: ev.title;
+                font-size: 34px;
+                font-weight: 500;
+                color: Theme.text-primary;
+                wrap: word-wrap;
+                overflow: elide;
+                // tên quá dài phải canh trên, nếu không sẽ hiện đoạn cuối thay vì đoạn đầu
+                vertical-alignment: self.preferred-height > 90px ? top : center;
+                height: min(self.preferred-height, 90px);  // tối đa 2 dòng
+            }
         }
-        Text {
-            text: ev.short-date;
-            font-size: 30px;
-            font-weight: 600;
-            color: Theme.text-secondary;
-            vertical-alignment: center;
-        }
-        Text {
-            text: "Âm " + ev.lunar;
-            font-size: 30px;
-            color: Theme.text-muted;
-            vertical-alignment: center;
-            min-width: 150px;  // cột âm lịch thẳng hàng giữa các dòng
+        VerticalLayout {
+            alignment: center;
+            Text { text: ev.countdown; font-size: 30px; font-weight: 500; color: Theme.text-primary; horizontal-alignment: right; }
+            Text { text: "Âm " + ev.lunar; font-size: 30px; color: Theme.text-secondary; horizontal-alignment: right; }
         }
     }
 }
@@ -335,15 +405,16 @@ component LaterRow inherits Rectangle {
 // hết danh sách thì quay vòng. Trượt từng bước (không cuộn liên tục) để CPU được nghỉ.
 component LaterList inherits Rectangle {
     in property <[EventRow]> events;
-    property <length> row-h: 92px;
-    property <length> gap: 14px;
-    property <length> pitch: row-h + gap;
-    property <length> content-h: events.length * pitch - gap;
+    property <length> min-row-h: 100px;
+    property <length> content-h: events.length * min-row-h;
     property <bool> scrolling: content-h > self.height;
+    // Khi trượt, các dòng giãn ra cho kín khung (lố dưới 1px mỗi dòng): luôn thấy trọn dòng, không cắt ngang chữ
+    property <int> rows: max(1, floor(self.height / min-row-h));
+    property <length> row-h: scrolling ? ceil(self.height / rows / 1px) * 1px : min-row-h;
     property <int> step: 0;
     property <bool> instant: true;
     // Vị trí cuộn được animate; khi vẽ thì làm tròn về số nguyên pixel để chữ không rung
-    property <length> offset: root.scrolling ? -root.step * root.pitch : 0px;
+    property <length> offset: root.scrolling ? -root.step * root.row-h : 0px;
     animate offset {
         duration: root.instant ? 0ms : 900ms;
         easing: ease-in-out;
@@ -381,115 +452,11 @@ component LaterList inherits Rectangle {
         width: parent.width;
         height: self.preferred-height;
         y: round(root.offset / 1px) * 1px;
-        spacing: root.gap;
 
-        for ev in root.events: LaterRow { ev: ev; }
+        for ev[i] in root.events: LaterRow { ev: ev; line: i > 0; height: root.row-h; }
         if root.scrolling: VerticalLayout {
-            spacing: root.gap;
-            for ev in root.events: LaterRow { ev: ev; }
+            for ev in root.events: LaterRow { ev: ev; height: root.row-h; }
         }
-    }
-
-    // Làm mờ mép dưới khi danh sách đang trượt
-    if root.scrolling: Rectangle {
-        y: parent.height - self.height;
-        height: 36px;
-        background: @linear-gradient(0deg, Theme.bg-card 0%, Theme.bg-card.transparentize(100%) 100%);
-    }
-}
-
-component EventCard inherits Card {
-    in property <bool> has-next;
-    in property <EventRow> next;
-    in property <[EventRow]> later;   // các sự kiện sau sự kiện kế tiếp
-
-    in property <string> seconds;
-
-    // Chấm nháy theo giây đồng hồ (giây lẻ thì mờ), nên không tốn thêm lần vẽ nào.
-    // Không dùng animate: nó bắt bộ vẽ GPU vẽ lại cả màn hình liên tục.
-    property <bool> pulse-dim: root.has-next && Math.mod(root.seconds.to-float(), 2) == 1;
-
-    VerticalLayout {
-        padding: 32px;
-        spacing: 16px;
-
-        HorizontalLayout {
-            alignment: start;
-            HorizontalLayout {
-                spacing: 12px;
-                alignment: start;
-                VerticalLayout {
-                    alignment: center;
-                    Rectangle {
-                        width: 20px;
-                        height: 20px;
-                        border-radius: 10px;
-                        background: Theme.accent;
-                        opacity: root.pulse-dim ? 0.45 : 1;
-                    }
-                }
-                Caps { text: "SỰ KIỆN TIẾP THEO"; color: Theme.text-secondary; vertical-alignment: center; }
-            }
-        }
-
-        if root.has-next: VerticalLayout {
-            spacing: 12px;
-            // Nhãn đếm ngược bên trái tên sự kiện
-            HorizontalLayout {
-                spacing: 22px;
-                // Canh theo dòng đầu của tên (tên có thể xuống 2 dòng). Hộp chữ có chừa chỗ
-                // cho dấu tiếng Việt phía trên; công thức này đặt tâm nhãn ngang tâm chữ hoa.
-                VerticalLayout {
-                    alignment: start;
-                    padding-top: (title.font-size * 1.21 - badge.preferred-height) / 2;
-                    badge := Pill {
-                        text: root.next.countdown;
-                        fg: Theme.accent-text;
-                        background: Theme.accent;
-                        font-size: 30px;
-                    }
-                }
-                if root.next.is-new: VerticalLayout {
-                    alignment: start;
-                    padding-top: (title.font-size * 1.21 - new-badge.preferred-height) / 2;
-                    new-badge := NewBadge { }
-                }
-                title := Text {
-                    horizontal-stretch: 1;
-                    vertical-alignment: top;
-                    text: root.next.title;
-                    font-family: Theme.display-font;
-                    font-size: 64px;
-                    font-weight: 700;
-                    color: Theme.text-primary;
-                    wrap: word-wrap;
-                    overflow: elide;
-                    max-height: 160px;  // tối đa 2 dòng
-                }
-            }
-            // Sự kiện hôm nay thì không cần nhắc lại thứ, ngày
-            if !root.next.is-today: HorizontalLayout {
-                spacing: 28px;
-                alignment: start;
-                Text { text: root.next.date-label; font-size: 34px; font-weight: 500; color: Theme.text-primary; }
-                Text { text: "Âm lịch " + root.next.lunar; font-size: 34px; color: Theme.text-secondary; }
-            }
-        }
-
-        if !root.has-next: Text {
-            text: "Chưa có sự kiện sắp tới";
-            font-family: Theme.display-font;
-            font-size: 46px;
-            font-weight: 600;
-            color: Theme.text-muted;
-        }
-
-        if root.later.length > 0: LaterList {
-            vertical-stretch: 1;
-            min-height: 92px;
-            events: root.later;
-        }
-        if root.later.length == 0: Rectangle { vertical-stretch: 1; }
     }
 }
 
@@ -500,10 +467,12 @@ export component AppWindow inherits Window {
     in property <string> minutes: "00";
     in property <string> seconds: "00";
     in property <string> solar-weekday: "---";
-    in property <string> solar-date: "-- tháng --, ----";
+    in property <string> solar-day: "--";
+    in property <string> solar-month;
 
-    in property <string> lunar-short: "--";
-    in property <string> lunar-text: "--";
+    in property <string> lunar-day: "--";
+    in property <string> lunar-month;
+    in property <string> lunar-year;
     in property <string> lunar-tag;
 
     in property <bool> has-next;
@@ -515,7 +484,8 @@ export component AppWindow inherits Window {
     in-out property <bool> show-a: true;
     in property <bool> has-slides: false;
     in property <duration> fade-duration: 1500ms;
-    in property <bool> photo-contain: false;
+    in-out property <bool> photo-contain: false;   // Rust đọc lại khi ghép ảnh vào khung
+    in property <bool> glass-bright;               // kính sáng thì chữ đồng hồ tối
 
     in property <string> status;
 
@@ -523,8 +493,8 @@ export component AppWindow inherits Window {
     preferred-width: 1920px;
     preferred-height: 1080px;
     // Nền phủ kín màn hình, không có khung viền bo góc
-    background: Theme.bg-app;
-    default-font-family: "Inter";
+    background: Theme.accent;
+    default-font-family: "Be Vietnam Pro";
 
     Rectangle {
         width: parent.width;
@@ -537,49 +507,52 @@ export component AppWindow inherits Window {
             width: parent.width;
             height: parent.height;
             padding: 16px;
-            spacing: 20px;
+            spacing: 16px;
 
             PhotoPanel {
-                horizontal-stretch: 5;
-                width: (parent.width - 2 * 16px - 20px) * 5 / 12;
+                width: 778px;   // ảnh được ghép sẵn đúng cỡ này trong src/glass.rs
                 slide-a: root.slide-a;
                 slide-b: root.slide-b;
                 show-a: root.show-a;
                 has-slides: root.has-slides;
                 fade-duration: root.fade-duration;
-                contain: root.photo-contain;
+                hours: root.hours;
+                minutes: root.minutes;
+                seconds: root.seconds;
+                glass-bright: root.glass-bright;
                 status: root.status;
             }
 
-            // Cột phải: thẻ ngày giờ + âm lịch vừa đủ nội dung, phần còn lại cho sự kiện
-            right := Rectangle {
-                horizontal-stretch: 7;
-                property <length> gap: 20px;
+            // Tờ lịch: ngày cao cố định, dải sự kiện vừa đủ nội dung, phần còn lại cho danh sách
+            Rectangle {
+                horizontal-stretch: 1;
+                border-radius: 30px;
+                background: Theme.bg-card;
 
-                date-card := DateCard {
-                    x: 0px;
-                    y: 0px;
-                    width: parent.width;
-                    height: self.preferred-height;
-                    hours: root.hours;
-                    minutes: root.minutes;
-                    seconds: root.seconds;
-                    weekday: root.solar-weekday;
-                    solar-date: root.solar-date;
-                    lunar-short: root.lunar-short;
-                    lunar-text: root.lunar-text;
-                    lunar-tag: root.lunar-tag;
-                }
-
-                EventCard {
-                    x: 0px;
-                    y: date-card.height + right.gap;
-                    width: parent.width;
-                    height: parent.height - self.y;
-                    has-next: root.has-next;
-                    next: root.next-event;
-                    later: root.later-events;
-                    seconds: root.seconds;
+                VerticalLayout {
+                    DateBlock {
+                        height: 416px;
+                        weekday: root.solar-weekday;
+                        solar-day: root.solar-day;
+                        solar-month: root.solar-month;
+                        lunar-day: root.lunar-day;
+                        lunar-month: root.lunar-month;
+                        lunar-year: root.lunar-year;
+                        lunar-tag: root.lunar-tag;
+                    }
+                    NextBand {
+                        vertical-stretch: 0;
+                        min-height: 196px;
+                        has-next: root.has-next;
+                        next: root.next-event;
+                    }
+                    HorizontalLayout {
+                        vertical-stretch: 1;
+                        padding-left: 48px;
+                        padding-right: 48px;
+                        padding-bottom: 16px;
+                        LaterList { events: root.later-events; }
+                    }
                 }
             }
         }
