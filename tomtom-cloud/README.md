@@ -1,129 +1,132 @@
-# tomtom-cloud: trang quản trị và API trên Cloudflare
+# tomtom-cloud: admin website and API on Cloudflare
 
-Một Cloudflare Worker duy nhất làm hai việc:
+**English** | [Tiếng Việt](README-vi.md)
 
-- **Trang quản trị** (`/`): thêm, sửa, xoá sự kiện; tải ảnh lên, bật, tắt, xoá ảnh. Dùng được trên điện thoại.
-  Cloudflare Access bảo vệ trang này: chỉ những email bạn cho phép mới đăng nhập được.
-- **API cho màn hình lịch** (`/api/*`): Pi hỏi số phiên bản dữ liệu mỗi 30 giây; số đổi thì Pi tải lại
-  sự kiện và ảnh. Mọi lời gọi phải kèm khoá thiết bị (`DEVICE_TOKEN`).
+A single Cloudflare Worker does two jobs:
 
-Dữ liệu nằm ở **D1** (bảng `events`, `photos`, xem [`schema.sql`](schema.sql)), còn ảnh nằm ở **R2**.
+- **Admin website** (`/`): add, edit and delete events; upload, turn on, turn off and delete photos. It works on a phone.
+  Cloudflare Access protects it: only the email addresses you allow can sign in.
+- **API for the calendar screen** (`/api/*`): the Pi asks for the data version every 30 seconds. When the number changes, it downloads
+  the events and photos again. Every request must carry the device token (`DEVICE_TOKEN`).
 
-Tài liệu chi tiết (HTML): [doc/index.html](doc/index.html).
+The data is in **D1** (tables `events` and `photos`, see [`schema.sql`](schema.sql)) and the photos are in **R2**.
 
-Mỗi sự kiện là ngày dương lịch hoặc ngày âm lịch, có thể lặp lại hằng năm:
+Detailed documentation (HTML, in Vietnamese): [doc/index.html](doc/index.html).
 
-| Ví dụ | Cách nhập trên trang quản trị |
+Each event has a solar date or a lunar date and can repeat every year:
+
+| Example | What to enter on the admin website |
 |---|---|
-| Sinh nhật bố 20/12 | Dương lịch, 20/12/1962, lặp lại hằng năm |
-| Giỗ ông nội 8/11 âm | Âm lịch, ngày 8 tháng 11, lặp lại hằng năm |
-| Tất niên 23 tháng Chạp năm nay | Âm lịch, ngày 23 tháng Chạp, năm 2026 |
-| Họp lớp 28/12/2026 | Dương lịch, 28/12/2026 |
+| Dad's birthday, 20 December | Solar, 20/12/1962, repeats every year |
+| Grandfather's death anniversary, lunar 8/11 | Lunar, day 8 of month 11, repeats every year |
+| Year-end party on day 23 of the 12th lunar month (tháng Chạp), this year only | Lunar, day 23 of tháng Chạp, year 2026 |
+| Class reunion, 28 December 2026 | Solar, 28/12/2026 |
 
-Màn hình và trang quản trị tự tính ngày dương của lần diễn ra tiếp theo.
-Ngày 30 âm mà năm đó tháng thiếu thì lấy ngày 29.
+The screen and the admin website work out the solar date of the next occurrence.
+An event on lunar day 30 moves to day 29 in years when that month is short.
 
-Cách lưu ảnh trong R2:
+How photos are stored in R2:
 
 ```
-photos/<uuid>/original     ảnh gốc, giữ nguyên để lưu trữ
-photos/<uuid>/display.jpg  bản ~1600px do trình duyệt tạo lúc tải lên, Pi tải bản này
-photos/<uuid>/thumb.jpg    ảnh nhỏ cho trang quản trị
+photos/<uuid>/original     the original photo, kept unchanged as an archive
+photos/<uuid>/display.jpg  a ~1600px version made by the browser during upload; the Pi downloads this one
+photos/<uuid>/thumb.jpg    a thumbnail for the admin website
 ```
 
-Với lịch gia đình, mọi thứ nằm trong gói miễn phí của Workers, D1, R2 (dưới 10 GB) và Access.
-Khoản phải trả duy nhất là tên miền.
+For a family calendar, everything fits in the free plans of Workers, D1, R2 (under 10 GB) and Access.
+The only thing you pay for is the domain.
 
-## Cài đặt lần đầu
+## First-time setup
 
-Cần Node.js 20+ và một tên miền đã quản lý DNS trên Cloudflare.
+You need Node.js 20+ and a domain whose DNS is managed on Cloudflare.
 
 ```powershell
 cd tomtom-cloud
 npm install
 npx wrangler login
-npx wrangler d1 create tomtom              # chép database_id in ra vào wrangler.toml
+npx wrangler d1 create tomtom              # copy the printed database_id into wrangler.toml
 npx wrangler r2 bucket create tomtom-photos
-npm run db:init:remote                     # tạo bảng trên D1
+npm run db:init:remote                     # creates the tables in D1
 ```
 
-Trong `wrangler.toml`, bỏ dấu `#` ở dòng `routes` và đặt tên miền con, ví dụ `lich.example.com`.
+In `wrangler.toml`, remove the `#` from the `routes` line and set your subdomain, for example `lich.example.com`.
 
-Tạo khoá thiết bị (một chuỗi ngẫu nhiên dài) rồi lưu vào Worker. Lệnh sẽ hỏi giá trị, bạn tự dán vào:
+Create a device token (a long random string) and store it in the Worker. The second command asks for the value; paste it yourself:
 
 ```powershell
 python -c "import secrets; print(secrets.token_urlsafe(32))"
 npx wrangler secret put DEVICE_TOKEN
 ```
 
-Giữ chuỗi này để điền vào `.env` trên Pi. Sau đó triển khai:
+Keep this string for the `.env` file on the Pi. Then deploy:
 
 ```powershell
 npm run deploy
 ```
 
-## Cloudflare Access (bắt buộc cho trang quản trị)
+## Cloudflare Access (required for the admin website)
 
-Chưa cấu hình Access thì Worker từ chối mọi người, kể cả bạn. Trong Cloudflare dashboard, mục **Zero Trust**:
+Until Access is configured, the Worker rejects everyone, including you. In the Cloudflare dashboard, open **Zero Trust**:
 
 1. **Access → Applications → Add an application → Self-hosted**
    - Domain: `lich.example.com`
-   - Policy: *Allow*, quy tắc *Emails*, điền email của bạn và người nhà.
-   - Lưu lại, rồi mở application và chép **Application Audience (AUD) Tag**.
-2. Thêm một application thứ hai cho API của Pi:
+   - Policy: *Allow*, rule *Emails*, with your address and your family's.
+   - Save it, then open the application and copy the **Application Audience (AUD) Tag**.
+2. Add a second application for the Pi's API:
    - Domain `lich.example.com`, path `api`.
    - Policy: *Bypass*, *Everyone*.
 
-   Pi không đăng nhập được Access. Đường `/api/*` đã được Worker bảo vệ bằng `DEVICE_TOKEN`.
-3. Tên nhóm (team domain) xem ở **Settings → Custom Pages** (dạng `ten-nhom.cloudflareaccess.com`).
+   The Pi cannot sign in to Access. The Worker already protects `/api/*` with `DEVICE_TOKEN`.
+3. Find your team domain in **Settings → Custom Pages** (it looks like `your-team.cloudflareaccess.com`).
 
-Điền vào `wrangler.toml` rồi chạy lại `npm run deploy`:
+Fill in `wrangler.toml` and run `npm run deploy` again:
 
 ```toml
-ACCESS_TEAM_DOMAIN = "https://ten-nhom.cloudflareaccess.com"
+ACCESS_TEAM_DOMAIN = "https://your-team.cloudflareaccess.com"
 ACCESS_AUD = "<AUD tag>"
 ```
 
-Worker tự kiểm tra chữ ký JWT mà Access gửi kèm. Ai gọi thẳng Worker mà không qua Access sẽ không vào được.
+The Worker checks the signature of the JWT that Access sends. Anyone who calls the Worker directly, without going through Access, is refused.
 
-## Chạy thử trên máy
+## Run it on your computer
+
+Create a `.dev.vars` file (already in `.gitignore`):
+
+```
+DEV_SKIP_ACCESS=1
+DEVICE_TOKEN=<any test string of at least 16 characters>
+```
+
+`DEV_SKIP_ACCESS` only works when the address is `localhost` or `127.0.0.1`. Then start the Worker:
 
 ```powershell
 npm run db:init:local
 npm run dev                    # http://127.0.0.1:8787
 ```
 
-Tạo file `.dev.vars` (đã có trong `.gitignore`):
-
-```
-DEV_SKIP_ACCESS=1
-DEVICE_TOKEN=<chuỗi bất kỳ để thử>
-```
-
-`DEV_SKIP_ACCESS` chỉ có tác dụng khi địa chỉ là `localhost` / `127.0.0.1`.
-Cho app trên PC dùng Worker này:
+To make the app on your PC use this Worker, run this in `tomtom-slint`:
 
 ```powershell
-$env:TOMTOM_API_URL = "http://127.0.0.1:8787"; $env:TOMTOM_DEVICE_TOKEN = "<chuỗi ở trên>"; cargo run
+$env:TOMTOM_API_URL = "http://127.0.0.1:8787"; $env:TOMTOM_DEVICE_TOKEN = "<the string above>"; cargo run
 ```
 
-Chạy test (D1 và R2 giả lập, không đụng dữ liệu thật):
+Run the tests (D1 and R2 are simulated, real data is not touched):
 
 ```powershell
 npm test
 ```
 
-## Sao lưu
+## Backups
 
-- **Sự kiện (D1):** D1 có Time Travel, cho khôi phục về một thời điểm trước đó. Gói miễn phí giữ lịch sử
-  khoảng 7 ngày. Nên định kỳ xuất ra file:
+- **Events (D1):** D1 has Time Travel, which can restore an earlier point in time. The free plan keeps about 7 days of history.
+  Export to a file regularly as well:
   `npx wrangler d1 export tomtom --remote --output backup-events.sql`
-- **Ảnh (R2):** R2 chỉ có một bản. Cache trên Pi là ảnh đã thu nhỏ, không dùng để khôi phục được.
-  Nên định kỳ chép bucket về máy hoặc ổ cứng ngoài bằng [rclone](https://rclone.org/) (`rclone sync`).
-  Cần tạo một R2 API token chỉ có quyền đọc; bạn tự tạo và giữ token đó.
+- **Photos (R2):** R2 holds the only copy. The cache on the Pi contains downscaled photos and cannot be used to restore them.
+  Copy the bucket regularly to your computer or an external drive with [rclone](https://rclone.org/) (`rclone sync`).
+  This needs a read-only R2 API token, which you create and keep yourself.
 
-## Giới hạn hiện tại
+## Current limits
 
-- Mỗi ảnh tối đa 50 MB. Trình duyệt phải đọc được ảnh để tạo bản hiển thị cho Pi, không thì ảnh bị từ chối
-  (ví dụ HEIC trên Chrome). Khi đó hãy xuất ảnh ra JPEG rồi tải lại.
-- Không chọn được tháng nhuận cho sự kiện âm lịch: giỗ luôn tính theo tháng thường.
+- Each photo can be at most 50 MB. The browser must be able to read the photo to make the version for the Pi, otherwise the photo is rejected
+  (for example HEIC in Chrome). In that case, export it as JPEG and upload it again.
+- You cannot choose a leap month for a lunar event: events always count in the regular month.

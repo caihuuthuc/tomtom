@@ -72,7 +72,7 @@ OR (date IS NULL AND lunar_day IS NOT NULL AND lunar_month IS NOT NULL
 <pre><code>photos/&lt;uuid&gt;/original      ảnh gốc, giữ nguyên để lưu trữ (content-type như lúc tải lên)
 photos/&lt;uuid&gt;/display.jpg   JPEG ~1600px, chất lượng 0,86
 photos/&lt;uuid&gt;/thumb.jpg     JPEG ~480px,  chất lượng 0,8</code></pre>
-<p>Xoá ảnh trên trang quản trị xoá cả ba object và dòng trong bảng. R2 chỉ giữ một bản: nên định kỳ sao lưu bucket (xem <a href="../README.md#sao-lưu">README dự án</a>).</p></section>
+<p>Xoá ảnh trên trang quản trị xoá cả ba object và dòng trong bảng. R2 chỉ giữ một bản: nên định kỳ sao lưu bucket (xem <a href="../README-vi.md#sao-lưu">README dự án</a>).</p></section>
 <section id="đổi-cấu-trúc-bảng"><h2>Đổi cấu trúc bảng</h2>
 <p>Chưa có hệ thống migration. Khi đổi <code>schema.sql</code>:</p>
 <ul><li><b>Máy local:</b> xoá bảng rồi chạy lại <code>npm run db:init:local</code> (mất dữ liệu thử).</li><li><b>Trên Cloudflare (khi đã có dữ liệu thật):</b> viết câu lệnh <code>ALTER TABLE</code> / tạo bảng mới rồi chép dữ liệu, chạy bằng <code>npx wrangler d1 execute tomtom --remote --file &lt;file&gt;.sql</code>. Nên <code>wrangler d1 export</code> trước.</li></ul></section>
