@@ -8,9 +8,10 @@ export interface EventRow {
   lunar_month: number | null;
   lunar_year: number | null;   // NULL khi lặp lại hằng năm
   is_recurring: number;
+  created_at: string;          // YYYY-MM-DD HH:MM:SS, giờ UTC
 }
 
-const EVENT_COLS = "id, description, date, lunar_day, lunar_month, lunar_year, is_recurring";
+const EVENT_COLS = "id, description, date, lunar_day, lunar_month, lunar_year, is_recurring, created_at";
 
 export async function version(db: D1Database): Promise<number> {
   const row = await db.prepare("SELECT value FROM meta WHERE key = 'version'").first<{ value: number }>();

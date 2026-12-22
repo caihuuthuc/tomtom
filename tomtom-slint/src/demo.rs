@@ -23,7 +23,10 @@ pub fn events() -> Vec<EventRow> {
     ]
     .iter()
     .take(count)
-    .map(|(offset, title)| crate::api::event_row(title, today + Days::new(*offset), today))
+    .map(|(offset, title)| EventRow {
+        is_new: *offset == 9, // để xem thử nhãn "Mới"
+        ..crate::api::event_row(title, today + Days::new(*offset), today)
+    })
     .collect()
 }
 

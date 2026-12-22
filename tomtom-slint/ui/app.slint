@@ -11,6 +11,7 @@ export struct EventRow {
     countdown: string,    // "Hôm nay", "Ngày mai", "Còn 3 ngày"
     lunar: string,        // "8/11"
     is-today: bool,
+    is-new: bool,         // vừa thêm: hiện nhãn "Mới"
 }
 
 export global Theme {
@@ -272,6 +273,13 @@ component DateCard inherits Card {
 
 // ---------------------------------------------------------------- Khối 3: sự kiện
 
+component NewBadge inherits Pill {
+    text: "Mới";
+    fg: Theme.accent-text;
+    background: Theme.accent;
+    font-size: 24px;
+}
+
 component LaterRow inherits Rectangle {
     in property <EventRow> ev;
     height: 92px;
@@ -292,6 +300,10 @@ component LaterRow inherits Rectangle {
             color: Theme.accent;
             vertical-alignment: center;
             min-width: 200px;
+        }
+        if ev.is-new: VerticalLayout {
+            alignment: center;
+            NewBadge { }
         }
         Text {
             text: ev.title;
@@ -436,6 +448,11 @@ component EventCard inherits Card {
                         background: Theme.accent;
                         font-size: 30px;
                     }
+                }
+                if root.next.is-new: VerticalLayout {
+                    alignment: start;
+                    padding-top: (title.font-size * 1.21 - new-badge.preferred-height) / 2;
+                    new-badge := NewBadge { }
                 }
                 title := Text {
                     horizontal-stretch: 1;

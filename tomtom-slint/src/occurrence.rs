@@ -21,6 +21,7 @@ pub struct StoredEvent {
     pub title: String,
     pub when: When,
     pub is_recurring: bool,
+    pub is_new: bool,
 }
 
 impl StoredEvent {
@@ -41,7 +42,7 @@ impl StoredEvent {
             (Some(date), _, _) => When::Solar(date),
             _ => return None,
         };
-        Some(Self { id, title, when, is_recurring })
+        Some(Self { id, title, when, is_recurring, is_new: false })
     }
 }
 
@@ -54,7 +55,7 @@ pub fn upcoming_rows(events: impl IntoIterator<Item = StoredEvent>, today: Naive
         .filter(|(d, _)| *d <= until)
         .collect();
     list.sort_by_key(|(d, e)| (*d, e.id));
-    list.into_iter().map(|(d, e)| crate::api::event_row(&e.title, d, today)).collect()
+    list.into_iter().map(|(d, e)| EventRow { is_new: e.is_new, ..crate::api::event_row(&e.title, d, today) }).collect()
 }
 
 /// Lần diễn ra tiếp theo từ `today` trở đi; `None` nếu là sự kiện một lần đã qua.

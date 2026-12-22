@@ -56,13 +56,15 @@ ul,ol{margin:8px 0;padding-left:22px}li{margin:4px 0}
   &quot;version&quot;: 24,
   &quot;events&quot;: [
     { &quot;id&quot;: 2, &quot;description&quot;: &quot;Sinh nhật mẹ&quot;, &quot;date&quot;: &quot;1965-12-13&quot;,
-      &quot;lunar_day&quot;: null, &quot;lunar_month&quot;: null, &quot;lunar_year&quot;: null, &quot;is_recurring&quot;: true },
+      &quot;lunar_day&quot;: null, &quot;lunar_month&quot;: null, &quot;lunar_year&quot;: null, &quot;is_recurring&quot;: true,
+      &quot;created_at&quot;: &quot;2026-12-13 13:40:02&quot; },
     { &quot;id&quot;: 3, &quot;description&quot;: &quot;Giỗ ông nội&quot;, &quot;date&quot;: null,
-      &quot;lunar_day&quot;: 8, &quot;lunar_month&quot;: 11, &quot;lunar_year&quot;: null, &quot;is_recurring&quot;: true }
+      &quot;lunar_day&quot;: 8, &quot;lunar_month&quot;: 11, &quot;lunar_year&quot;: null, &quot;is_recurring&quot;: true,
+      &quot;created_at&quot;: &quot;2026-12-13 13:40:02&quot; }
   ],
   &quot;photos&quot;: [ { &quot;id&quot;: 7, &quot;rev&quot;: &quot;2026-12-13 13:40:02|d&quot; } ]
 }</code></pre>
-<ul><li><code>events</code>: tất cả sự kiện, kể cả đã qua. Pi tự tính lần diễn ra tiếp theo và lọc trong 1 tháng tới.</li><li><code>photos</code>: chỉ ảnh đang bật. <code>rev</code> đổi thì Pi tải lại ảnh đó.</li></ul>
+<ul><li><code>events</code>: tất cả sự kiện, kể cả đã qua. Pi tự tính lần diễn ra tiếp theo và lọc trong 1 tháng tới. <code>created_at</code> là giờ UTC; Pi dùng để hiện nhãn "Mới".</li><li><code>photos</code>: chỉ ảnh đang bật. <code>rev</code> đổi thì Pi tải lại ảnh đó.</li></ul>
 <h3 id="get-apiphotosid"><code>GET /api/photos/:id</code></h3>
 <p>Trả bytes ảnh: bản hiển thị JPEG ~1600px. Ảnh không tồn tại hoặc đang tắt → <code>404</code>.</p></section>
 <section id="trang-quản-trị-srcadmints"><h2>Trang quản trị (<code>src/admin.ts</code>)</h2>

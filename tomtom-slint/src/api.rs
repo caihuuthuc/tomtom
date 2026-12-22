@@ -8,7 +8,7 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::Duration;
 
-use chrono::NaiveDate;
+use chrono::{NaiveDate, NaiveDateTime};
 use serde::Deserialize;
 use slint::SharedString;
 use tokio::sync::Mutex;
@@ -42,6 +42,8 @@ pub struct ApiEvent {
     pub lunar_month: Option<i64>,
     pub lunar_year: Option<i64>,
     pub is_recurring: bool,
+    #[serde(default)] // Worker bản cũ không gửi
+    pub created_at: Option<String>, // YYYY-MM-DD HH:MM:SS, giờ UTC
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -115,7 +117,7 @@ impl Client {
 pub fn upcoming_rows(events: &[ApiEvent], today: NaiveDate) -> Vec<EventRow> {
     let stored = events.iter().filter_map(|e| {
         let date = e.date.as_deref().and_then(|s| NaiveDate::parse_from_str(s, "%Y-%m-%d").ok());
-        StoredEvent::from_columns(
+        let mut stored = StoredEvent::from_columns(
             e.id,
             e.description.clone(),
             date,
@@ -123,9 +125,17 @@ pub fn upcoming_rows(events: &[ApiEvent], today: NaiveDate) -> Vec<EventRow> {
             e.lunar_month,
             e.lunar_year,
             e.is_recurring,
-        )
+        )?;
+        stored.is_new = e.created_at.as_deref().is_some_and(|s| is_new(s, today));
+        Some(stored)
     });
     crate::occurrence::upcoming_rows(stored, today)
+}
+
+/// Sự kiện được thêm hôm nay hoặc hôm qua (giờ Việt Nam). Tính theo ngày để nhãn "Mới" tự hết lúc sang ngày.
+fn is_new(created_at: &str, today: NaiveDate) -> bool {
+    NaiveDateTime::parse_from_str(created_at, "%Y-%m-%d %H:%M:%S")
+        .is_ok_and(|t| (today - t.and_utc().with_timezone(&crate::TZ).date_naive()).num_days() <= 1)
 }
 
 /// Định dạng một sự kiện cho giao diện (dùng chung với dữ liệu demo).
@@ -151,6 +161,7 @@ pub fn event_row(title: &str, date: NaiveDate, today: NaiveDate) -> EventRow {
         countdown: SharedString::from(countdown),
         lunar: SharedString::from(lunar),
         is_today: days_left == 0,
+        is_new: false,
     }
 }
 
@@ -252,5 +263,37 @@ impl Backend {
             }
             tokio::time::sleep(self.poll).await;
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn new_event_until_end_of_next_day() {
+        let day = |d| NaiveDate::from_ymd_opt(2026, 12, d).unwrap();
+        // 18:00 UTC ngày 21 = 01:00 ngày 22 ở Việt Nam
+        assert!(is_new("2026-12-21 18:00:00", day(22)));
+        assert!(is_new("2026-12-21 18:00:00", day(23)));
+        assert!(!is_new("2026-12-21 18:00:00", day(24)));
+        assert!(!is_new("", day(22)));
+    }
+
+    #[test]
+    fn new_flag_reaches_rows() {
+        let event = |id, date: &str, created_at: Option<&str>| ApiEvent {
+            id,
+            description: "a".into(),
+            date: Some(date.into()),
+            lunar_day: None,
+            lunar_month: None,
+            lunar_year: None,
+            is_recurring: false,
+            created_at: created_at.map(Into::into),
+        };
+        let events = [event(1, "2026-12-23", None), event(2, "2026-12-24", Some("2026-12-22 02:00:00"))];
+        let rows = upcoming_rows(&events, NaiveDate::from_ymd_opt(2026, 12, 22).unwrap());
+        assert_eq!(rows.iter().map(|r| r.is_new).collect::<Vec<_>>(), [false, true]);
     }
 }

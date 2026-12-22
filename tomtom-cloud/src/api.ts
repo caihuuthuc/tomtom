@@ -33,6 +33,7 @@ export async function handleApi(req: Request, env: Env, path: string): Promise<R
         lunar_month: e.lunar_month,
         lunar_year: e.lunar_year,
         is_recurring: e.is_recurring === 1,
+        created_at: e.created_at,
       })),
       photos, // { id, rev }: Pi dùng rev để biết ảnh trong cache còn đúng không
     });
