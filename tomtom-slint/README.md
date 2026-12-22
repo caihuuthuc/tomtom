@@ -11,6 +11,8 @@ The Pi asks the Worker for changes every 30 seconds, so an edit on the admin web
 
 Detailed documentation (HTML, in Vietnamese): [doc/index.html](doc/index.html).
 
+![The calendar screen with sample data](../docs/img/screen.png)
+
 ## Run it on a PC
 
 ```powershell

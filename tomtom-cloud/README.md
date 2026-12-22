@@ -9,6 +9,10 @@ A single Cloudflare Worker does two jobs:
 - **API for the calendar screen** (`/api/*`): the Pi asks for the data version every 30 seconds. When the number changes, it downloads
   the events and photos again. Every request must carry the device token (`DEVICE_TOKEN`).
 
+| Events | Photos |
+|---|---|
+| ![Admin website: add an event and see the upcoming ones](../docs/img/admin-events.png) | ![Admin website: upload photos and turn them on or off](../docs/img/admin-photos.png) |
+
 The data is in **D1** (tables `events` and `photos`, see [`schema.sql`](schema.sql)) and the photos are in **R2**.
 
 Detailed documentation (HTML, in Vietnamese): [doc/index.html](doc/index.html).

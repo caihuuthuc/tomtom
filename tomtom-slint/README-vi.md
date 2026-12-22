@@ -11,6 +11,8 @@ Pi hỏi Worker mỗi 30 giây; sửa trên trang quản trị thì tối đa kh
 
 Tài liệu chi tiết (HTML): [doc/index.html](doc/index.html).
 
+![Màn hình lịch với dữ liệu mẫu](../docs/img/screen.png)
+
 ## Chạy thử trên PC
 
 ```powershell

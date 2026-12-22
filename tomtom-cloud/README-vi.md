@@ -9,6 +9,10 @@ Một Cloudflare Worker duy nhất làm hai việc:
 - **API cho màn hình lịch** (`/api/*`): Pi hỏi số phiên bản dữ liệu mỗi 30 giây; số đổi thì Pi tải lại
   sự kiện và ảnh. Mọi lời gọi phải kèm khoá thiết bị (`DEVICE_TOKEN`).
 
+| Sự kiện | Ảnh trình chiếu |
+|---|---|
+| ![Trang quản trị: thêm sự kiện và xem các sự kiện sắp tới](../docs/img/admin-events.png) | ![Trang quản trị: tải ảnh lên, bật và tắt ảnh](../docs/img/admin-photos.png) |
+
 Dữ liệu nằm ở **D1** (bảng `events`, `photos`, xem [`schema.sql`](schema.sql)), còn ảnh nằm ở **R2**.
 
 Tài liệu chi tiết (HTML): [doc/index.html](doc/index.html).
