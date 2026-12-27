@@ -73,6 +73,8 @@ export function solarToLunar(iso: string): Lunar {
   const k = Math.floor((dayNumber - 2415021.076998695) / SYNODIC_MONTH);
   let monthStart = newMoonDay(k + 1);
   if (monthStart > dayNumber) monthStart = newMoonDay(k);
+  // Sóc sát nửa đêm thì k lệch hai tháng: lùi thêm một lần
+  if (monthStart > dayNumber) monthStart = newMoonDay(k - 1);
   let a11 = lunarMonth11(y), b11 = a11, year: number;
   if (a11 >= monthStart) {
     year = y;

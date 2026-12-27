@@ -240,6 +240,11 @@ pub fn convert_solar_to_lunar(
         month_start = get_new_moon_day(k);
     }
 
+    // Sóc sát nửa đêm thì k lệch hai tháng: lùi thêm một lần
+    if month_start > day_number {
+        month_start = get_new_moon_day(k - 1);
+    }
+
     let mut a11 = get_lunar_month_11(year);
     let mut b11 = a11;
 
@@ -417,11 +422,44 @@ mod tests {
         assert!(result.is_err());
     }
 
-    /* TODO:
-        Mình khuyên bạn bổ sung thêm test cho:
-        - Giao thừa và ngày cuối tháng Chạp.
-        - Ngày đầu tháng âm lịch.
-        - Các năm có tháng nhuận ở vị trí khác nhau.
-        - Ranh giới chuyển năm âm lịch và Can Chi. 
-    */
+    // ==========================================
+    // 6. RANH GIỚI THÁNG, NĂM
+    // ==========================================
+
+    fn lunar(day: u32, month: u32, year: i32) -> (u32, u32, i32, bool) {
+        let l = convert_solar_to_lunar(day, month, year).unwrap();
+        (l.day, l.month, l.year, l.leap)
+    }
+
+    #[test]
+    fn test_last_day_before_month_start() {
+        // Sóc sát nửa đêm: ngày cuối tháng từng ra "ngày 0"
+        assert_eq!(lunar(7, 5, 2054), (30, 3, 2054, false));
+        assert_eq!(lunar(8, 5, 2054), (1, 4, 2054, false));
+        assert_eq!(lunar(9, 4, 2062), (30, 2, 2062, false));
+        assert_eq!(lunar(10, 4, 2062), (1, 3, 2062, false));
+    }
+
+    #[test]
+    fn test_new_year_eve_and_can_chi() {
+        // Giao thừa và mùng 1: đổi năm âm và Can Chi
+        for (eve, eve_lunar, eve_can_chi, tet, can_chi) in [
+            ((9, 2, 2024), (30, 12, 2023, false), "Quý Mão", (10, 2, 2024), "Giáp Thìn"),
+            ((28, 1, 2025), (29, 12, 2024, false), "Giáp Thìn", (29, 1, 2025), "Ất Tỵ"),
+            ((16, 2, 2026), (29, 12, 2025, false), "Ất Tỵ", (17, 2, 2026), "Bính Ngọ"),
+        ] {
+            assert_eq!(lunar(eve.0, eve.1, eve.2), eve_lunar);
+            assert_eq!(convert_solar_to_lunar(eve.0, eve.1, eve.2).unwrap().year_can_chi, eve_can_chi);
+            assert_eq!(lunar(tet.0, tet.1, tet.2), (1, 1, tet.2, false));
+            assert_eq!(convert_solar_to_lunar(tet.0, tet.1, tet.2).unwrap().year_can_chi, can_chi);
+        }
+    }
+
+    #[test]
+    fn test_leap_month_positions() {
+        assert_eq!(lunar(23, 5, 2020), (1, 4, 2020, true));
+        assert_eq!(lunar(23, 7, 2017), (1, 6, 2017, true));
+        assert_eq!(lunar(24, 10, 2014), (1, 9, 2014, true));
+        assert_eq!(lunar(22, 12, 2033), (1, 11, 2033, true));
+    }
 }
